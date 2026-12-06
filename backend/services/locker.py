@@ -16,7 +16,7 @@ def getMRTLockerData():
     url = "https://opendata.vip/metro/locker/station"
     web = requests.get(url)
     bs_web = bs(web.text, "html.parser")
-    table = bs_web.find_all("div", class_="lk-card lk-avail")
+    table = bs_web.select("div.lk-card[data-avail][data-total]")
 
     lis = []
     for card in table:
