@@ -7,16 +7,73 @@ import re
 import copy
 
 from util.config import *
+from util.logger import Color, Log
 
 def getMRTLockerData():
+    """優先使用北捷官方 API，取得資料失敗時改用備用爬蟲。"""
+    url = "https://web.metro.taipei/apis/metrostationapi/lockersinfo"
+    try:
+        response = requests.post(url, json={"Lang": "tw"}, timeout=10)
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("北捷官方 API 未回傳置物櫃列表")
+
+        stations = {}
+        for row in rows:
+            station, location, label = row["StationName"], row["Location"], row["StationLabel"]
+            if not all(isinstance(value, str) for value in (station, location, label)):
+                raise ValueError("北捷官方 API 的站名、位置或站碼格式錯誤")
+
+            station = station.strip()
+            if not station:
+                raise ValueError("北捷官方 API 回傳空白站名")
+            station_codes = label.split()
+            if station_codes and station not in MRT_Mapping and not station.endswith("站"):
+                station += "站"
+
+            for field, size, price in (("Large", "L", "20元/小時"), ("Small", "S", "10元/小時")):
+                total = int(row[f"{field}Amount"])
+                empty = int(row[f"{field}RealNum"])
+                if not 0 <= empty <= total:
+                    raise ValueError(f"{station}的空櫃數與總櫃數不一致")
+                if total == 0:
+                    continue
+
+                entry = stations.setdefault(station, {
+                    "station": station,
+                    "type": "MRT",
+                    "tag": MRT_Mapping.get(station, station_codes),
+                    "details": [],
+                })
+                entry["details"].append({
+                    "loc": location.strip(),
+                    "id": 0,
+                    "price": price,
+                    "size": size,
+                    "empty": empty,
+                    "total": total,
+                })
+
+        if not stations:
+            raise ValueError("北捷官方 API 未回傳可用的置物櫃資料")
+        return list(stations.values())
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        Log(f"北捷官方資料取得失敗，改用備用來源：{error}", color=Color.YELLOW)
+        return getMRTLockerDataFallback()
+
+
+def getMRTLockerDataFallback():
     """
-    爬取 台北捷運 置物櫃資料
-    並轉成 JSON 格式。
+    從 Open Data 頁面爬取北捷置物櫃資料。
     """
     url = "https://opendata.vip/metro/locker/station"
-    web = requests.get(url)
+    web = requests.get(url, timeout=10)
+    web.raise_for_status()
     bs_web = bs(web.text, "html.parser")
     table = bs_web.select("div.lk-card[data-avail][data-total]")
+    if not table:
+        raise ValueError("北捷備用來源未回傳置物櫃卡片")
 
     lis = []
     for card in table:
