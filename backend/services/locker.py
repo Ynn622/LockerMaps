@@ -21,13 +21,12 @@ def getMRTLockerData():
     lis = []
     for card in table:
       data = {
-          "name": card.get("data-name").replace("(BR12)",""),
+          "name": card.select_one(".lk-card-name").get_text(strip=True).replace("(BR12)", "").strip(),
           "line": card.get("data-line"),
           "desc": card.get("data-desc"),
           "available": int(card.get("data-avail")),
           "total": int(card.get("data-total")),
           "status": card.select_one(".lk-card-badge").get_text(strip=True),
-          "display_name": card.select_one(".lk-card-name").get_text(strip=True),
           "availability_text": card.select_one(".lk-card-avail").get_text(" ", strip=True),
           "percentage": float(card.select_one(".lk-bar-fill").get("data-pct")),
           "meta": [
