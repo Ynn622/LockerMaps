@@ -65,6 +65,20 @@ Lockers/
     └── tailwind.config.ts  # Tailwind CSS 設定
 ```
 
+## 本機一鍵啟動
+
+先安裝 Python 3.11 和 Node.js 22.12 以上版本（含 npm）。在 macOS 的 Finder 連按兩下 `start.command`，也可以在專案根目錄執行下方指令。
+
+```bash
+./start.command
+```
+
+腳本預設使用目前的 `python3`，並在缺少套件時安裝所需套件。若要建立或重用專案的 Python 虛擬環境，請執行 `./start.command --venv`。
+
+前端使用 `http://localhost:5173`，API 使用 `http://127.0.0.1:7860`。按 `Ctrl+C` 可同時停止兩個服務。
+
+地圖需要在 `frontend/.env` 設定 `VITE_MAPBOX_TOKEN`。Firebase 與 API 文件帳密請依 [後端開發指南](backend/README.md) 設定在 `backend/.env`。
+
 ## 📄 授權
 
 本專案僅供學習與娛樂用途。

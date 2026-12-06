@@ -7,6 +7,10 @@ const PROD = true;
 
 // 獲取 API 基礎 URL
 export const getApiBaseUrl = () => {
+    const configuredUrl = import.meta.env.VITE_API_BASE_URL;
+    if (configuredUrl) {
+        return configuredUrl;
+    }
     if (PROD) {
         return `https://lockermaps.onrender.com`;
     }
