@@ -4,18 +4,20 @@
          :class="[
              'detail-panel',
              'bg-white dark:bg-gray-800 shadow-2xl overflow-hidden flex flex-col',
-             isMobile ? 'mobile' : 'desktop'
-         ]">
+             isMobile ? 'mobile' : 'desktop',
+             { 'storeasy-panel': stationData.type === 'Storeasy' }
+         ]"
+         :style="{ '--storeasy-blue': STOREASY_BLUE, '--storeasy-yellow': STOREASY_YELLOW }">
             
             <!-- 標題列 -->
-            <div :class="['bg-gradient-to-br', getTypeDisplayClass(stationData.type), 'text-white px-4 py-3 flex justify-between items-center']">
+            <div :class="['panel-header bg-gradient-to-br', getTypeDisplayClass(stationData.type), 'text-white px-4 py-3 flex justify-between items-center']">
                 <div class="flex flex-col">
                     <div class="flex gap-1 items-center text-lg md:text-xl">
-                        <i class="fa-solid fa-location-dot"></i>
+                        <i class="panel-location-icon fa-solid fa-location-dot"></i>
                         <span class="font-bold">{{ stationData.station }}</span>
                     </div>
                     <div class="flex gap-2 mt-1">
-                        <span class="text-xs bg-black/30 px-2 py-0.5 rounded">{{ getTypeDisplayName(stationData.type) }}</span>
+                        <span class="provider-label text-xs bg-black/30 px-2 py-0.5 rounded">{{ getTypeDisplayName(stationData.type) }}</span>
                         <span v-for="tag in stationData.tag" 
                               :key="tag"
                               :class="['text-xs px-2 py-0.5 rounded text-white', getTagColorClass(tag)]">
@@ -120,7 +122,7 @@ import { ref, computed, nextTick } from 'vue';
 import type { StationData } from '@/utilities/lockerApi';
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
 import gsap from 'gsap';
-import { getTypeDisplayClass, getTypeDisplayName, getTagColorClass } from '@/utilities/colorUtils';
+import { getTypeDisplayClass, getTypeDisplayName, getTagColorClass, STOREASY_BLUE, STOREASY_YELLOW } from '@/utilities/colorUtils';
 
 const breakpoints = useBreakpoints(breakpointsTailwind);
 const isMobile = breakpoints.smaller('md'); // < md
@@ -337,5 +339,18 @@ defineExpose({
     height: 45vh;
     border-radius: 1rem 1rem 0 0;
     width: 100dvw;
+}
+
+.storeasy-panel .panel-header {
+    background: var(--storeasy-blue);
+}
+
+.storeasy-panel .panel-location-icon {
+    color: var(--storeasy-yellow);
+}
+
+.storeasy-panel .provider-label {
+    background-color: var(--storeasy-yellow);
+    color: var(--storeasy-blue);
 }
 </style>

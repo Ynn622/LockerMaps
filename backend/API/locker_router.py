@@ -16,7 +16,7 @@ router = APIRouter(tags=["LockerMaps Data"])
 # 全域快取
 cache_data = {}
 last_fetch_time = 0
-CACHE_TTL = 30  # 單位：秒
+CACHE_TTL = 60  # 單位：秒
 cache_lock = threading.Lock()  # 防止 race condition
 
 @router.get("/Locker")
@@ -33,13 +33,12 @@ def get_LockerData(type: str = Query(None, description="Locker type: MRT, TRA, O
                 # 雙重檢查：進入鎖後再次確認是否需要更新
                 if now - last_fetch_time > CACHE_TTL or not cache_data:
                     # 並行執行所有爬蟲
-                    with ThreadPoolExecutor(max_workers=6) as executor:
+                    with ThreadPoolExecutor(max_workers=5) as executor:
                         futures = {
                             executor.submit(getMRTLockerData): "MRT",
                             executor.submit(getTRALockerData): "TRA",
                             executor.submit(getOWLockerData): "OWL",
-                            executor.submit(getArenaLockerData): "Arena",
-                            executor.submit(getTcapLockerData): "Tcap",
+                            executor.submit(getFacilityLockerData): "Storeasy",
                             executor.submit(getKRTCLockerData): "KRTC"
                         }
                         
@@ -56,11 +55,25 @@ def get_LockerData(type: str = Query(None, description="Locker type: MRT, TRA, O
                     last_fetch_time = time.time()  # 使用最新時間
 
         # 根據參數篩選
-        if type in cache_data:
+        facility_names = {"Arena": "台北小巨蛋", "Tcap": "兒童新樂園", "Gondola": "貓空纜車"}
+        if type in facility_names:
+            data = [station for station in cache_data.get("Storeasy", []) if station["station"] == facility_names[type]]
+        elif type in cache_data:
             data = cache_data[type]
         else:
             data = sum(cache_data.values(), []) # 合併所有類型
+            facility_stations = cache_data.get("Storeasy", [])
+            facility_station_names = {station["station"] for station in facility_stations}
+            # Open Data 備用來源也可能回傳貓空纜車或北投會館。
+            duplicated_stations = {"貓空纜車", "北投會館"} & facility_station_names
+            if duplicated_stations:
+                data = [
+                    station for source, stations in cache_data.items() for station in stations
+                    if source != "MRT" or station["station"] not in duplicated_stations
+                ]
             for station in data:
+                if station["type"] == "Storeasy" and station.get("lat") and station.get("lng"):
+                    continue
                 name = station["station"]
                 stationData = StationGPSManager.get_station_GPS_dict()
                 if name == "台北車站" and station["type"] == "TRA":

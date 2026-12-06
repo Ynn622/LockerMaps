@@ -1,3 +1,6 @@
+export const STOREASY_BLUE = '#0A318F';
+export const STOREASY_YELLOW = '#FFE103';
+
 /**
  * 根據站點類型返回對應的顏色
  * @param type 站點類型 (MRT, TRA, OWL 等)
@@ -9,6 +12,7 @@ export const getMarkerColor = (type: string): string => {
         case 'KRTC': return '#d71920'; // 紅色 - 高捷
         case 'TRA': return '#6B7280'; // 灰色 - 台鐵
         case 'OWL': return '#e76c2fff' // 橘色 - OWL
+        case 'Storeasy': return STOREASY_BLUE;
         default: return '#6B7280';
     }
 };
@@ -39,6 +43,7 @@ export const getTypeDisplayName = (type: string): string => {
         case 'KRTC': return '高捷置物櫃';
         case 'TRA': return '台鐵寄物櫃';
         case 'OWL': return 'OWL智慧型寄物櫃';
+        case 'Storeasy': return 'Storeasy 收多易';
         default: return type;
     }
 };

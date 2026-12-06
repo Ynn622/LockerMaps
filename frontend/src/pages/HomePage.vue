@@ -184,7 +184,8 @@ const getMarkerIcon = (type: string): string => {
         case 'MRT': return 'fa-solid fa-train-subway';
         case 'KRTC': return 'fa-solid fa-train-subway';
         case 'TRA': return 'fa-solid fa-train';
-        case 'OWL': return 'fa-solid fa-box-archive';
+        case 'OWL':
+        case 'Storeasy': return 'fa-solid fa-box-archive';
         default: return 'fa-solid fa-location-dot';
     }
 };

@@ -31,7 +31,7 @@ export interface StationData {
     /** 站點名稱 */
     station: string;
     /** 類型 */
-    type: 'MRT' | 'TRA' | 'OWL' | 'KRTC';
+    type: 'MRT' | 'TRA' | 'OWL' | 'KRTC' | 'Storeasy';
     /** 標籤 */
     tag: string[];
     /** 置物櫃詳細資訊列表 */

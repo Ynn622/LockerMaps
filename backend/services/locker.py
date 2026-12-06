@@ -6,6 +6,7 @@ from collections import defaultdict, OrderedDict
 import re
 import copy
 
+from services.storeasy import STOREASY_SITE_CODES, getStoreasyLockerData
 from util.config import *
 from util.logger import Color, Log
 
@@ -198,113 +199,63 @@ def getOWLockerData():
         })
   return merge_station_details(result)
 
-def getArenaLockerData():
-    """
-    爬取 台北小巨蛋 置物櫃資料
-    並轉成 JSON 格式。
-    """
-    url = "https://web.metro.taipei/apis/metrostationapi/lockersinfoforrb"
-    body = {"Field": "arena", "Lang": "TW"}
-    web_json = requests.post(url, json=body).json()
-    
-    details = []
-    for location in web_json:
-        loc = location["PositionTW"].replace(" *供冰上樂園入場遊客使用", "")
-        for closet in location["ClosetInfoList"]:
-            # 計算價格
-            hour_fee = int(closet["HourFee"])
-            day_fee = int(closet["DayFee"])
-            one_time_fee = int(closet["OneTimeFee"])
-            
-            if one_time_fee > 0:
-                price = f"{one_time_fee}元/次"
-            elif day_fee > 0:
-                price = f"{day_fee}元/日"
-            elif hour_fee > 0:
-                price = f"{hour_fee}元/小時"
-            else:
-                price = "Unknown"
-            
-            # 尺寸映射：T4是中型，M是大型，其他小型
-            size_code = closet["Size"]
-            if size_code == "T4":
-                size = "M"  # 中型
-            elif closet["SizeField"] == "M":
-                size = "L"  # 大型
-            else:
-                size = "S"  # 小型 (T1, T2 等)
-            
-            details.append({
-                "loc": loc + " " + closet["SizeDescriptionTW"],
-                "id": int(closet["ClosetID"]),
-                "price": price,
-                "size": size,
-                "total": int(closet["Total"]),
-                "empty": int(closet["Amount"])
-            })
-    
-    result = [{
-        "station": "台北小巨蛋",
-        "type": "MRT",
-        "tag": ["小巨蛋內"],
-        "details": details
-    }]
-    
-    return result
+METRO_FACILITIES = {
+    "arena": ("EL002", "台北小巨蛋", ["小巨蛋內"], {"T4": "M"}),
+    "tcap": ("EL012", "兒童新樂園", ["兒童新樂園內"], {"T3": "M", "T4": "L"}),
+    "gondola": ("EL012", "貓空纜車", ["貓空纜車"], {"T3": "M", "T4": "L"}),
+}
 
-def getTcapLockerData():
-    """
-    爬取 兒童新樂園 置物櫃資料
-    並轉成 JSON 格式。
-    """
+
+def getMetroFacilityLockerData(fields):
     url = "https://web.metro.taipei/apis/metrostationapi/lockersinfoforrb"
-    body = {"Field": "tcap", "Lang": "TW"}
-    web_json = requests.post(url, json=body).json()
-    
-    details = []
-    for location in web_json:
-        loc = location["PositionTW"]
-        for closet in location["ClosetInfoList"]:
-            # 計算價格
-            hour_fee = int(closet["HourFee"])
-            day_fee = int(closet["DayFee"])
-            one_time_fee = int(closet["OneTimeFee"])
-            
-            if one_time_fee > 0:
-                price = f"{one_time_fee}元/次"
-            elif day_fee > 0:
-                price = f"{day_fee}元/日"
-            elif hour_fee > 0:
-                price = f"{hour_fee}元/小時"
-            else:
-                price = "Unknown"
-            
-            # 尺寸映射：T4是大型，T3是中型，其他小型
-            size_code = closet["Size"]
-            if size_code == "T4":
-                size = "L"  # 大型
-            elif size_code == "T3":
-                size = "M"  # 中型
-            else:
-                size = "S"  # 小型 (T1, T2 等)
-            
-            details.append({
-                "loc": loc + " " + closet["SizeDescriptionTW"],
-                "id": int(closet["ClosetID"]),
-                "price": price,
-                "size": size,
-                "total": int(closet["Total"]),
-                "empty": int(closet["Amount"])
-            })
-    
-    result = [{
-        "station": "兒童新樂園",
-        "type": "MRT",
-        "tag": ["兒童新樂園內"],
-        "details": details
-    }]
-    
-    return result
+    stations = []
+    for field in fields:
+        _, station, tags, sizes = METRO_FACILITIES[field]
+        try:
+            response = requests.post(url, json={"Field": field, "Lang": "TW"}, timeout=10)
+            response.raise_for_status()
+            details = []
+            for location in response.json():
+                loc = location["PositionTW"].replace(" *供冰上樂園入場遊客使用", "")
+                for closet in location["ClosetInfoList"]:
+                    price = "Unknown"
+                    for fee_field, unit in (("OneTimeFee", "次"), ("DayFee", "日"), ("HourFee", "小時")):
+                        fee = int(closet[fee_field])
+                        if fee > 0:
+                            price = f"{fee}元/{unit}"
+                            break
+                    size = sizes.get(closet["Size"], "S")
+                    if field == "arena" and closet["Size"] != "T4" and closet["SizeField"] == "M":
+                        size = "L"
+                    details.append({
+                        "loc": f"{loc} {closet['SizeDescriptionTW']}",
+                        "id": int(closet["ClosetID"]),
+                        "price": price,
+                        "size": size,
+                        "total": int(closet["Total"]),
+                        "empty": int(closet["Amount"]),
+                    })
+            if details:
+                stations.append({"station": station, "type": "MRT", "tag": tags, "details": details})
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            Log(f"北捷備用來源 {station} 查詢失敗：{error}", color=Color.YELLOW)
+    return stations
+
+
+def getFacilityLockerData():
+    try:
+        stations = getStoreasyLockerData()
+    except OSError as error:
+        Log(f"Storeasy 清單快取無法使用：{error}", color=Color.YELLOW)
+        stations = []
+
+    available = {row["station"] for row in stations}
+    missing_fields = [
+        field for field, (code, station, _, _) in METRO_FACILITIES.items()
+        if code in STOREASY_SITE_CODES and station not in available
+    ]
+    return stations + getMetroFacilityLockerData(missing_fields)
+
 
 def merge_station_details(data):
     """
@@ -396,7 +347,5 @@ if __name__ == "__main__":
         f.write(json.dumps(getTRALockerData(), ensure_ascii=False, indent=2))
     with open("OWLocker.json", "w", encoding="utf-8") as f:
         f.write(json.dumps(getOWLockerData(), ensure_ascii=False, indent=2))
-    with open("ArenaLocker.json", "w", encoding="utf-8") as f:
-        f.write(json.dumps(getArenaLockerData(), ensure_ascii=False, indent=2))
-    with open("TcapLocker.json", "w", encoding="utf-8") as f:
-        f.write(json.dumps(getTcapLockerData(), ensure_ascii=False, indent=2))
+    with open("FacilityLocker.json", "w", encoding="utf-8") as f:
+        f.write(json.dumps(getFacilityLockerData(), ensure_ascii=False, indent=2))

@@ -34,6 +34,11 @@ uvicorn app:app --reload
 - `DOCS_PASSWORD` - API 文件密碼
 - `FIREBASE_SECRET` - Firebase 密鑰
 
+Storeasy 的查詢據點可在 `backend/.env` 用 `STOREASY_SITE_CODES` 設定，以逗號分隔，預設為 `EL012,S051,EL002,EL034`。
+
+兩份 Storeasy 清單存放在 `backend/.cache/storeasy`，以台北時間計算，每天第一次查詢時更新一次。
+即時查詢會從 Storeasy 據點頁面的 JavaScript 找出 `Next-Action` 並暫存。優先顯示分區櫃況，沒有分區明細時使用全場櫃況。
+
 ---
 
 <p align="center">
