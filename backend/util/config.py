@@ -36,6 +36,9 @@ class StationGPSManager:
             self._db = None
             self._geolocator = Nominatim(user_agent="geoapi")
             
+            if not firebase_cred_path:
+                return
+
             # 初始化 Firebase
             try:
                 if not firebase_admin._apps:

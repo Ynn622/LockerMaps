@@ -1,0 +1,50 @@
+name: Daily locker check
+on:
+  schedule:
+    - cron: '0 0 * * *' # 台灣時間 08:00
+  workflow_dispatch:
+    inputs:
+      reset:
+        description: 已確認站點異動，重新建立數量基準
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency: daily-locker-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/requirements.txt
+      - name: 取得同分支上次成功的站點數量
+        if: ${{ !inputs.reset }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/daily-check.yml/runs" \
+            -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=1 --jq '.workflow_runs[0].id // empty')
+          if [ -n "$previous" ]; then
+            gh run download "$previous" -n station-counts -D "$RUNNER_TEMP/previous"
+            test -s "$RUNNER_TEMP/previous/counts.json"
+          fi
+      - name: 檢查資料來源及 Render
+        env:
+          PYTHONPATH: backend
+          RENDER_URL: ${{ vars.RENDER_URL }}
+          STOREASY_SITE_CODES: ${{ vars.STOREASY_SITE_CODES || 'EL012,S051,EL002,EL034' }}
+        run: python monitoring/check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: station-counts
+          path: ${{ runner.temp }}/counts.json
+          if-no-files-found: error
+          retention-days: 90

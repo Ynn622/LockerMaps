@@ -10,7 +10,7 @@ from services.storeasy import STOREASY_SITE_CODES, getStoreasyLockerData
 from util.config import *
 from util.logger import Color, Log
 
-def getMRTLockerData():
+def getMRTLockerData(warn=None):
     """優先使用北捷官方 API，取得資料失敗時改用備用爬蟲。"""
     url = "https://web.metro.taipei/apis/metrostationapi/lockersinfo"
     try:
@@ -61,6 +61,8 @@ def getMRTLockerData():
         return list(stations.values())
     except (requests.RequestException, KeyError, TypeError, ValueError) as error:
         Log(f"北捷官方資料取得失敗，改用備用來源：{error}", color=Color.YELLOW)
+        if warn:
+            warn(f"北捷改用備用來源：{error}")
         return getMRTLockerDataFallback()
 
 
@@ -116,13 +118,15 @@ def getMRTLockerDataFallback():
 
     return result_json
 
-def getTRALockerData():
+def getTRALockerData(warn=None):
   """
     爬取 台鐵 置物櫃資料（北部10站)
     並轉成 JSON 格式。
   """
   url = "https://lockerinfo.autosale.com.tw/lockerDatas"
-  web_json = requests.get(url).json()
+  response = requests.get(url, timeout=20)
+  response.raise_for_status()
+  web_json = response.json()
 
   # 初始化輸出資料結構
   result = defaultdict(lambda: {"station": "", "type": "TRA", "tag": [], "details": []})
@@ -153,7 +157,7 @@ def getTRALockerData():
               "empty": s_empty,
           })
       else:
-          print(f"⚠️ 找不到對應 lockerKey: {key}")
+          (warn or print)(f"台鐵未知 lockerKey: {key}")
 
   # 轉成 list 輸出
   output = list(result.values())
@@ -167,7 +171,9 @@ def getOWLockerData():
     並轉成 JSON 格式。
   """
   url = "https://owlocker.com/api/info"
-  web_json = requests.get(url).json()
+  response = requests.get(url, timeout=20)
+  response.raise_for_status()
+  web_json = response.json()
   result = []
   for item in web_json:
     station = item['co_unit_i18n']['zh-TW'].strip()
@@ -242,7 +248,7 @@ def getMetroFacilityLockerData(fields):
     return stations
 
 
-def getFacilityLockerData():
+def getFacilityLockerData(warn=None):
     try:
         stations = getStoreasyLockerData()
     except OSError as error:
@@ -254,6 +260,8 @@ def getFacilityLockerData():
         field for field, (code, station, _, _) in METRO_FACILITIES.items()
         if code in STOREASY_SITE_CODES and station not in available
     ]
+    if warn and missing_fields:
+        warn("Storeasy 改查北捷備援：" + "、".join(METRO_FACILITIES[f][1] for f in missing_fields))
     return stations + getMetroFacilityLockerData(missing_fields)
 
 
