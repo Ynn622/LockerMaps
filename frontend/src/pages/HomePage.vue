@@ -574,20 +574,11 @@ defineExpose({
     }
     .locker-home .mapboxgl-ctrl-group button:not(.mapboxgl-ctrl-geolocate) span { filter: invert(1); }
 }
-.locker-home .size-option, .locker-home .chip {
+.locker-home .chip {
     font-weight: 600;
     transition: background-color .18s, color .18s;
 }
-.locker-home .size-option {
-    min-width: 40px;
-    min-height: 34px;
-    border-radius: 10px;
-    padding: 5px 12px;
-    background: var(--tint);
-    color: var(--ink);
-    font-size: 14px;
-}
-.locker-home .chip[aria-expanded=true], .locker-home .chip[aria-pressed=true], .locker-home .size-option[aria-pressed=true], .locker-home .refresh-pill.updating {
+.locker-home .chip[aria-expanded=true], .locker-home .chip[aria-pressed=true], .locker-home .refresh-pill.updating {
     background: #126cc5;
     color: white;
 }

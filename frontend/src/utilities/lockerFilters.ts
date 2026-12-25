@@ -1,7 +1,7 @@
 import type { LockerDetail, StationData } from './lockerApi';
 
 export function lockerSizes(details: LockerDetail[]) {
-    const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    const order = ['S', 'M', 'L', '手機充電'];
     const rank = (size: string) => order.includes(size) ? order.indexOf(size) : order.length;
     return [...new Set(details.map(d => d.size).filter(Boolean))]
         .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));

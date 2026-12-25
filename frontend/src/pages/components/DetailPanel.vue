@@ -49,7 +49,7 @@
                     <div class="h-full rounded-full bg-current transition-[width]" :style="{ width: ratio + '%' }"></div>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap my-3">
-                    <button v-for="size in ['全部', ...sizes]" :key="size" class="size-option"
+                    <button v-for="size in ['全部', ...sizes]" :key="size" class="size-option" :data-size="size"
                             :aria-pressed="size === '全部' ? !selectedSizes.length : selectedSizes.includes(size)"
                             @click="toggleSize(size)">{{ size }}</button>
                     <label class="ml-auto flex items-center gap-2 whitespace-nowrap text-sm cursor-pointer">
@@ -66,11 +66,11 @@
                         </span>
                     </div>
                     <div class="mt-0.5 flex items-center gap-2 text-sm muted">
-                        <button v-if="detail.size_detail" class="badge"
+                        <button v-if="detail.size_detail" class="badge" :data-size="detail.size"
                                 :aria-expanded="expanded === detail" @click="expanded = expanded === detail ? null : detail">
                             {{ detail.size }} <i class="fa-solid fa-circle-info text-xs"></i>
                         </button>
-                        <span v-else class="badge">{{ detail.size || '未提供尺寸' }}</span>
+                        <span v-else class="badge" :data-size="detail.size">{{ detail.size || '未提供尺寸' }}</span>
                         {{ detail.price || '未提供費用' }}
                         <span v-if="detail.id" class="ml-auto text-xs">第 {{ detail.id }} 櫃</span>
                     </div>
@@ -219,7 +219,29 @@ defineExpose({ show, close });
 }
 .owl-panel .provider { color: #B74810; }
 .muted { color: var(--muted); }
-.detail-panel .size-option {
+[data-size="全部"] { --size-color: #126cc5; }
+[data-size="S"] { --size-color: #087568; }
+[data-size="M"] { --size-color: #205eb2; }
+[data-size="L"] { --size-color: #7141b5; }
+[data-size="手機充電"] { --size-color: #904c12; }
+.size-option, .badge {
+    --tone: var(--size-color, #52637a);
+    background: color-mix(in srgb, var(--tone) 11%, var(--surface));
+    color: var(--tone);
+    font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+    .size-option, .badge {
+        background: color-mix(in srgb, var(--tone) 32%, var(--surface));
+        color: color-mix(in srgb, var(--tone) 36%, white);
+    }
+}
+.size-option[aria-pressed=true] {
+    background: var(--tone);
+    color: white;
+}
+.size-option {
+    transition: background-color .18s, color .18s;
     min-width: 34px;
     min-height: 28px;
     padding: 4px 10px;
@@ -228,10 +250,7 @@ defineExpose({ show, close });
 }
 .badge {
     border-radius: 6px;
-    background: var(--tint);
-    color: var(--accent);
     padding: 3px 9px;
-    font-weight: 600;
 }
 @media (width < 48rem) {
     .detail-panel { padding-bottom: env(safe-area-inset-bottom); }
