@@ -137,7 +137,8 @@ function emptyColor(available: number | null, capacity: number | null, normal = 
 const summaryColor = computed(() => emptyColor(empty.value, total.value, 'text-[#1677D5] dark:text-blue-400'));
 
 // 手機面板只從標題區拖曳，清單保留原生捲動。
-const height = ref(62);
+const defaultHeight = 50;
+const height = ref(defaultHeight);
 const drag = ref<{ y: number; height: number; container: number; id: number } | null>(null);
 let moved = false;
 function startDrag(event: PointerEvent) {
@@ -172,7 +173,7 @@ function toggleHeight(event: MouseEvent) {
 }
 function show(data: StationData, availableOnly: boolean) {
     cancelDrag();
-    height.value = 62;
+    if (!selected.value) height.value = defaultHeight;
     selected.value = data;
     selectedSizes.value = [];
     onlyEmpty.value = availableOnly;
