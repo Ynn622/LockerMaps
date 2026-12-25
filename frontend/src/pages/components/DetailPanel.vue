@@ -186,7 +186,7 @@ function close() {
     selected.value = null;
 }
 onKeyStroke('Escape', close);
-defineExpose({ show, close });
+defineExpose({ show, close, panel });
 </script>
 
 <style scoped>

@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getLockerData, type StationData } from '../utilities/lockerApi';
@@ -358,21 +358,37 @@ const addMarkersToMap = () => {
 
 watch(visibleStations, addMarkersToMap);
 
-function openStation(station: StationData) {
+async function openStation(station: StationData, fromSearch = false) {
     search.value?.dismiss();
     detailPanel.value?.show(station, availableOnly.value);
+    if (!fromSearch && !isMobile.value) return;
+
+    await nextTick();
+    if (!map || !station.lat || !station.lng) return;
+    const center: [number, number] = [station.lng, station.lat];
+    let offset: [number, number] = [180, 0];
+    if (isMobile.value) {
+        const { clientHeight, clientWidth } = map.getContainer();
+        const bar = search.value?.root;
+        const top = bar ? bar.offsetTop + bar.offsetHeight : 0;
+        // 滑入動畫會改變面板的視覺位置，用實際高度計算動畫結束後的可見範圍。
+        const bottom = clientHeight - (detailPanel.value?.panel?.offsetHeight ?? 0);
+        const { x, y } = map.project(center);
+        const margin = 24;
+        if (!fromSearch && x >= margin && x <= clientWidth - margin &&
+            y >= top + margin && y <= bottom - margin) return;
+        offset = [0, (Math.min(top, bottom) + bottom - clientHeight) / 2];
+    }
+
+    if (fromSearch) {
+        map.flyTo({ center, offset, zoom: 15, duration: 700 });
+    } else {
+        map.easeTo({ center, offset, duration: 350 });
+    }
 }
 
 function handleStationSelect(station: StationData) {
-    if (map && station.lat && station.lng) {
-        map.flyTo({
-            center: [station.lng, station.lat],
-            offset: isMobile.value ? [0, -map.getContainer().clientHeight * 0.22] : [180, 0],
-            zoom: 15,
-            duration: 700
-        });
-    }
-    openStation(station);
+    openStation(station, true);
 }
 
 let geolocation: mapboxgl.GeolocateControl | undefined;

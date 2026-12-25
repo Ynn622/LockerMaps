@@ -1,5 +1,5 @@
 <template>
-    <div ref="root" class="search absolute top-3 left-3 right-3 md:left-auto md:right-4 md:top-4 md:w-[360px] text-[#172B46] dark:text-slate-100"
+    <div ref="root" class="search absolute top-2 left-3 right-3 md:left-auto md:right-4 md:top-3 md:w-[360px] text-[#172B46] dark:text-slate-100"
          :class="expanded ? 'z-40' : 'z-30'" @keydown.esc="dismiss">
         <div data-tour="search" class="surface flex items-center gap-3 px-4 h-12 focus-within:ring-2 ring-[#1677D5]">
             <i class="fa-solid fa-magnifying-glass text-[#1677D5] dark:text-blue-400"></i>
@@ -141,7 +141,7 @@ function selectFirst(event: KeyboardEvent) {
         select(results.value[0].station);
     }
 }
-defineExpose({ dismiss });
+defineExpose({ dismiss, root });
 </script>
 
 <style scoped>
