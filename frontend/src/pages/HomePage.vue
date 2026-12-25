@@ -1,41 +1,29 @@
 <template>
-    <div class="flex flex-col w-full h-[100dvh]">
+    <div class="locker-home flex flex-col w-full h-[100dvh]">
         <Nav flow="absolute" />
 
-        <!-- Mapbox 地圖容器 -->
-        <div ref="mapContainer" class="flex-1 w-full h-full relative">
-            <!-- 搜尋列 -->
-            <SearchBar :stations="lockerStations" @select="handleStationSelect" />
+        <div class="flex-1 relative min-h-0" ref="mapArea">
+            <div ref="mapContainer" class="h-full w-full"></div>
+            <SearchBar ref="search" v-model="availableOnly" :visible="visibleStations"
+                       :position="position" @select="handleStationSelect" @interact="detailPanel?.close()" />
 
-            <!-- 重新載入按鈕 -->
-            <button @click="loadLockerData()" :disabled="isReloading" :aria-busy="isReloading"
-                class="absolute md:bottom-[24px] bottom-[10px] right-[8px] z-10 bg-white dark:bg-gray-800 enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 text-gray-700 dark:text-gray-300 p-1.5 shadow-md transition duration-200 border-gray-300/90 dark:border-gray-600 border-2 rounded-sm disabled:cursor-not-allowed disabled:text-blue-600 dark:disabled:text-blue-300"
-                :title="isReloading ? '背景資料更新中' : '重新載入置物櫃資料'">
-                <i :class="['fa-solid fa-rotate-right text-sm', { 'motion-safe:animate-spin': isReloading }]"></i>
-            </button>
-
-            <!-- 資料更新時間 顯示的時間以北捷、台鐵、OWL 和高捷為準。 -->
-            <div v-if="isReloading || lastUpdateTime"
-                @click="showTooltip = !showTooltip"
-                class="absolute md:bottom-[24px] bottom-[10px] right-[48px] z-10 px-2 py-1 rounded shadow-sm text-xs backdrop-blur-sm cursor-pointer active:scale-95 transition"
-                :class="isReloading ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-400'">
-                <div role="status" class="flex items-center gap-1.5">
-                    <span v-if="isReloading" class="relative flex h-2 w-2" aria-hidden="true">
-                        <span class="absolute inset-0 rounded-full bg-white/70 motion-safe:animate-ping"></span>
-                        <span class="relative h-2 w-2 rounded-full bg-white"></span>
-                    </span>
-                    {{ isReloading ? '背景資料更新中' : `資料更新時間：${lastUpdateTime}` }}
-                </div>
-                <!-- Tooltip -->
-                <div v-show="showTooltip" class="absolute bottom-full right-0 mb-2 w-max max-w-[200px] bg-gray-800 dark:bg-gray-700 text-white text-xs px-3 py-2 rounded shadow-lg pointer-events-none">
-                    資料每 60 秒更新一次
-                    <div class="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-gray-800 dark:border-t-gray-700"></div>
-                </div>
+            <div class="refresh-pill absolute right-3 z-10 flex items-center rounded-full text-xs font-medium"
+                 :class="{ updating: isReloading }">
+                <button v-if="isReloading || lastUpdateTime" class="pl-3 pr-1 h-8 flex items-center gap-2"
+                        :aria-expanded="showTooltip" @click="showTooltip = !showTooltip">
+                    <span v-if="isReloading" class="size-2 rounded-full bg-white motion-safe:animate-pulse"></span>
+                    <span role="status">{{ isReloading ? '背景資料更新中' : lastUpdateTime + ' 更新' }}</span>
+                </button>
+                <button @click="loadLockerData()" :disabled="isReloading" :aria-busy="isReloading"
+                        class="size-8 rounded-full text-xs disabled:cursor-wait" aria-label="重新載入置物櫃資料">
+                    <i class="fa-solid fa-rotate-right" :class="{ 'motion-safe:animate-spin': isReloading }"></i>
+                </button>
+                <span v-if="showTooltip" class="absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-2 text-white">
+                    櫃況快取 60 秒，點擊 ↻ 重新查詢
+                </span>
             </div>
+            <DetailPanel ref="detailPanel" :stations="lockerStations" :storeasy-updating="isStoreasyUpdating" />
         </div>
-
-        <!-- 詳細資訊面板 -->
-        <DetailPanel ref="detailPanel" :stations="lockerStations" :storeasy-updating="isStoreasyUpdating" />
 
         <!-- 載入畫面 -->
         <Loading ref="loadingRef" />
@@ -43,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getLockerData, type StationData } from '../utilities/lockerApi';
@@ -56,16 +44,24 @@ import Loading from './components/Loading.vue';
 import SearchBar from './components/SearchBar.vue';
 import Nav from './components/Nav.vue';
 import { useToast } from '@/composables/useToast';
-import mrtLogo from '@/assets/brandLogo/MRT.png';
-import krtcLogo from '@/assets/brandLogo/KRTC.png';
-import traLogo from '@/assets/brandLogo/TRA.png';
+import mrtLogo from '@/assets/brandLogo/MRT.svg';
+import krtcLogo from '@/assets/brandLogo/KRTC.svg';
+import traLogo from '@/assets/brandLogo/TRA.svg';
 
 const mapContainer = ref<HTMLDivElement | null>(null);
 const detailPanel = ref<InstanceType<typeof DetailPanel> | null>(null);
+const mapArea = ref<HTMLDivElement>();
+const search = ref<InstanceType<typeof SearchBar>>();
+const position = ref<[number, number] | null>(null);
+const availableOnly = ref(false);
+const visibleStations = computed(() => {
+    if (!availableOnly.value) return lockerStations.value;
+    return lockerStations.value.filter(station => station.details.some(detail => (detail.empty ?? 0) > 0));
+});
 const loadingRef = ref<InstanceType<typeof Loading> | null>(null);
 const toast = useToast();
 let map: mapboxgl.Map | null = null;
-const markers: any = ref([]);
+const markers: mapboxgl.Marker[] = [];
 const lockerStations = ref<StationData[]>([]);
 const isReloading = ref(false);
 const isStoreasyUpdating = ref(false);
@@ -175,12 +171,10 @@ const loadLockerData = async (initial = false) => {
     let mapReady = false;
     let storeasyStatus = '';
     try {
-        if (initial) loadingRef.value?.show('載入置物櫃資料中');
         lockerStations.value = await getLockerData(undefined, headers => {
             lastUpdateTime.value = formatUpdateTime(headers.get('X-Locker-Updated-At'));
             storeasyStatus = headers.get('X-Storeasy-Status') ?? '';
         });
-        addMarkersToMap();
         mapReady = true;
         if (initial) loadingRef.value?.hide();
 
@@ -195,7 +189,6 @@ const loadLockerData = async (initial = false) => {
                 station.type !== 'Storeasy' && (station.type !== 'MRT' || !names.has(station.station))
             );
             lockerStations.value = [...others, ...facilities];
-            addMarkersToMap();
         }
         if (storeasyStatus === 'error') {
             toast?.show('Storeasy 更新失敗，請稍後再試', 'warning', 5000);
@@ -231,14 +224,14 @@ const addMarkersToMap = () => {
     if (!map) return;
 
     // 清除舊標記
-    markers.value.forEach((marker: mapboxgl.Marker) => marker.remove());
-    markers.value = [];
+    markers.forEach(marker => marker.remove());
+    markers.length = 0;
 
     // 清空舊的尺寸更新函式
     markerUpdateFns.length = 0;
 
     // 添加新標記
-    lockerStations.value.forEach(station => {
+    visibleStations.value.forEach(station => {
         if (!station.lat || !station.lng) return;
 
         const color = getMarkerColor(station.type);
@@ -293,11 +286,11 @@ const addMarkersToMap = () => {
             const imageEl = iconEl as HTMLImageElement;
             imageEl.src = logoSrc;
             imageEl.alt = logoAlt;
-            const logoWidth = station.type === 'MRT' ? '19px' : station.type === 'KRTC' ? '18px' : '16px';
-            const logoHeight = station.type === 'MRT' ? '10px' : station.type === 'KRTC' ? '18px' : '16px';
             imageEl.style.cssText = `
-                width: ${logoWidth};
-                height: ${logoHeight};
+                width: 100%;
+                height: 100%;
+                max-width: 20px;
+                max-height: 20px;
                 object-fit: contain;
                 pointer-events: none;
             `;
@@ -331,49 +324,59 @@ const addMarkersToMap = () => {
         // 點擊事件 - 顯示詳細資訊
         el.addEventListener('click', () => {
             logger.info('點擊站點:', station.station);
-            detailPanel.value?.show(station);
+            openStation(station);
         });
 
         // 註冊尺寸更新函式（zoom 變化時呼叫）
         markerUpdateFns.push((size: number) => {
             el.style.width = `${size}px`;
             el.style.height = `${size}px`;
-            if (hasLogo) {
-                iconEl.style.width = `${Math.round(size * (station.type === 'MRT' ? 0.72 : station.type === 'KRTC' ? 0.62 : 0.62))}px`;
-                iconEl.style.height = `${Math.round(size * (station.type === 'MRT' ? 0.36 : station.type === 'KRTC' ? 0.62 : 0.62))}px`;
-            } else {
+            if (!hasLogo) {
                 iconEl.style.fontSize = `${Math.round(size * 0.45)}px`;
             }
         });
 
-        markers.value.push(marker);
+        markers.push(marker);
     });
 
     // 套用目前 zoom 的初始大小
     updateMarkerSizes();
 
-    logger.info('已添加', markers.value.length, '個標記點');
+    logger.info('已添加', markers.length, '個標記點');
 };
 
-// 處理站點選擇（從搜尋列）
-const handleStationSelect = (station: StationData) => {
-    if (!map || !station.lat || !station.lng) return;
+watch(visibleStations, addMarkersToMap);
 
-    logger.info('選擇站點:', station.station);
+function openStation(station: StationData) {
+    search.value?.dismiss();
+    detailPanel.value?.show(station, availableOnly.value);
+}
 
-    // 飛到選擇的站點位置
-    map.flyTo({
-        center: [station.lng, station.lat - (isMobile.value ? 0.005 : 0)],
-        zoom: 14,
-        duration: 1500,
-        essential: true
-    });
+function handleStationSelect(station: StationData) {
+    if (map && station.lat && station.lng) {
+        map.flyTo({
+            center: [station.lng, station.lat],
+            offset: isMobile.value ? [0, -map.getContainer().clientHeight * 0.22] : [180, 0],
+            zoom: 15,
+            duration: 700
+        });
+    }
+    openStation(station);
+}
 
-    // 延遲一下再顯示詳細資訊，讓地圖飛行動畫更流暢
-    setTimeout(() => {
-        detailPanel.value?.show(station);
-    }, 800);
-};
+let geolocation: mapboxgl.GeolocateControl | undefined;
+let autoLocateTimer: number | undefined;
+let locating = false;
+
+function locate() {
+    window.clearTimeout(autoLocateTimer);
+    if (locating || position.value) return;
+    if (navigator.geolocation && geolocation?.trigger()) {
+        locating = true;
+        return;
+    }
+    toast?.show('請開啟定位權限以查詢附近站點', 'warning', 4000);
+}
 
 const addGeoJsonOverlays = async () => {
     if (!map) return;
@@ -438,22 +441,26 @@ const initMap = () => {
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
     // 添加全螢幕控制器
-    map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+    map.addControl(new mapboxgl.FullscreenControl({ container: mapArea.value }), 'top-right');
 
     // 添加定位控制器
     const geolocateControl = new mapboxgl.GeolocateControl({
         positionOptions: {
-            enableHighAccuracy: true // 使用高精度定位
+            enableHighAccuracy: true,
+            timeout: 10000
         },
         trackUserLocation: true, // 持續追蹤使用者位置
         showUserHeading: true, // 顯示使用者方向
         showUserLocation: true, // 顯示使用者位置
         showAccuracyCircle: true // 顯示精度範圍圓圈
     });
+    geolocation = geolocateControl;
     map.addControl(geolocateControl, 'top-right');
 
     // 監聽定位錯誤事件
     geolocateControl.on('error', (error) => {
+        locating = false;
+        position.value = null;
         logger.error('定位錯誤:', error);
         let toastMessage = '';
 
@@ -479,8 +486,9 @@ const initMap = () => {
     });
 
     // 監聽定位成功事件
-    geolocateControl.on('geolocate', (position) => {
-        logger.info('定位成功:', position.coords.latitude, position.coords.longitude);
+    geolocateControl.on('geolocate', (event) => {
+        locating = false;
+        position.value = [event.coords.longitude, event.coords.latitude];
     });
 
     // 添加比例尺
@@ -519,21 +527,8 @@ const initMap = () => {
         // 載入置物櫃資料
         loadLockerData(true);
 
-        // 自動觸發定位（在地圖載入後）
-        // 檢查是否支援地理定位
-        if ('geolocation' in navigator) {
-            setTimeout(() => {
-                try {
-                    geolocateControl.trigger();
-                } catch (error) {
-                    logger.warn('自動定位失敗:', error);
-                    toast?.show('定位功能無法使用，請確認已開啟定位權限', 'warning', 5000);
-                }
-            }, 1000);
-        } else {
-            logger.warn('此瀏覽器不支援地理定位功能');
-            toast?.show('您的瀏覽器不支援地理定位功能', 'error', 5000);
-        }
+        // 定位與載入資料並行。
+        autoLocateTimer = window.setTimeout(locate, 1000);
     });
 };
 
@@ -542,9 +537,10 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    window.clearTimeout(autoLocateTimer);
     // 清除標記
-    markers.value.forEach((marker: mapboxgl.Marker) => marker.remove());
-    markers.value = [];
+    markers.forEach(marker => marker.remove());
+    markers.length = 0;
     markerUpdateFns.length = 0;
 
     map?.remove();
@@ -556,3 +552,77 @@ defineExpose({
     map
 });
 </script>
+
+<style>
+.locker-home {
+    --surface: #fff;
+    --edge: #e2e8f0;
+    --ink: #172b46;
+    --accent: #126cc5;
+    --muted: #576c86;
+    --tint: #e9f3ff;
+    --float-shadow: 0 3px 14px #142f531c, 0 1px 3px #142f5312;
+}
+@media (prefers-color-scheme: dark) {
+    .locker-home {
+        --surface: #1e293b;
+        --edge: #384861;
+        --ink: #f1f5f9;
+        --accent: #93c5fd;
+        --muted: #cbd5e1;
+        --tint: #18375d;
+    }
+    .locker-home .mapboxgl-ctrl-group button:not(.mapboxgl-ctrl-geolocate) span { filter: invert(1); }
+}
+.locker-home .size-option, .locker-home .chip {
+    font-weight: 600;
+    transition: background-color .18s, color .18s;
+}
+.locker-home .size-option {
+    min-width: 40px;
+    min-height: 34px;
+    border-radius: 10px;
+    padding: 5px 12px;
+    background: var(--tint);
+    color: var(--ink);
+    font-size: 14px;
+}
+.locker-home .chip[aria-expanded=true], .locker-home .chip[aria-pressed=true], .locker-home .size-option[aria-pressed=true], .locker-home .refresh-pill.updating {
+    background: #126cc5;
+    color: white;
+}
+.locker-home .refresh-pill, .locker-home .mapboxgl-ctrl-group {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--float-shadow);
+    border: 1px solid var(--edge);
+}
+.locker-home .refresh-pill {
+    bottom: calc(36px + env(safe-area-inset-bottom));
+    transition: background .2s, color .2s;
+}
+.locker-home .mapboxgl-ctrl-group {
+    border-radius: 11px;
+    overflow: hidden;
+    margin: 0 12px 8px 0;
+}
+.locker-home .mapboxgl-ctrl-group button {
+    width: 32px;
+    height: 32px;
+    border-color: var(--edge);
+}
+.locker-home .mapboxgl-ctrl-group .mapboxgl-ctrl-icon {
+    scale: 0.8;
+}
+.locker-home .mapboxgl-ctrl-top-right {
+    top: auto;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+}
+@media (max-height: 580px) and (orientation: landscape) {
+    .locker-home .mapboxgl-ctrl-top-right { flex-direction: row-reverse; }
+    .locker-home .mapboxgl-ctrl-group { display: flex; }
+}
+</style>

@@ -1,123 +1,41 @@
 <template>
-    <div v-if="isLoading" 
-         ref="overlayRef" 
-         class="fixed inset-0 bg-white/70 dark:bg-gray-900/80 backdrop-blur-xl flex items-center justify-center z-[9999]">
-        <div ref="containerRef" 
-             class="flex flex-col items-center gap-6">
-            <!-- 旋轉圖標 -->
-            <div ref="iconRef" class="relative">
-                <i class="fa-solid fa-box-archive text-5xl text-blue-600 dark:text-blue-400"></i>
-            </div>
-            
-            <!-- 載入文字 -->
-            <div class="flex flex-col items-center gap-2">
-                <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">{{ text }}</p>
-                <div class="flex gap-2">
-                    <span ref="dot1" class="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 opacity-50"></span>
-                    <span ref="dot2" class="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 opacity-50"></span>
-                    <span ref="dot3" class="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 opacity-50"></span>
+    <Transition name="splash">
+        <div v-if="loading" role="status" class="fixed inset-0 z-[9999] grid place-items-center bg-[#F4F8FC]/95 dark:bg-gray-900/95 backdrop-blur-lg">
+            <div class="text-center">
+                <img src="/logo.png" alt="" class="mx-auto size-24 mb-4">
+                <div class="font-['DM_Sans',system-ui,sans-serif] text-3xl font-bold tracking-[-0.04em] text-[#172B46] dark:text-white">
+                    Locker<span class="text-[#1677D5] dark:text-blue-400">Maps</span>
+                </div>
+                <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">正在尋找附近的置物櫃</p>
+                <div class="mx-auto mt-5 h-1 w-28 rounded-full bg-blue-100 overflow-hidden">
+                    <div class="progress h-full w-1/2 rounded-full bg-[#1677D5]"></div>
                 </div>
             </div>
         </div>
-    </div>
+    </Transition>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick } from 'vue';
-import gsap from 'gsap';
+import { ref } from 'vue';
 
-const isLoading = ref(true);
-const text = ref('載入置物櫃資料中');
-
-const overlayRef = ref<HTMLElement | null>(null);
-const containerRef = ref<HTMLElement | null>(null);
-const iconRef = ref<HTMLElement | null>(null);
-const dot1 = ref<HTMLElement | null>(null);
-const dot2 = ref<HTMLElement | null>(null);
-const dot3 = ref<HTMLElement | null>(null);
-
-const show = async (loadingText: string = '載入中') => {
-    text.value = loadingText;
-    isLoading.value = true;
-    
-    await nextTick();
-    
-    // 淡入效果
-    if (overlayRef.value) {
-        gsap.fromTo(overlayRef.value,
-            { opacity: 0 },
-            { opacity: 1, duration: 0.3, ease: 'power2.out' }
-        );
-    }
-    
-    // 容器放大淡入
-    if (containerRef.value) {
-        gsap.fromTo(containerRef.value,
-            { scale: 0.8, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.7)', delay: 0.1 }
-        );
-    }
-    
-    // 圖標彈跳動畫（循環）
-    if (iconRef.value) {
-        gsap.to(iconRef.value, {
-            y: -20,
-            duration: 0.6,
-            ease: 'power1.inOut',
-            repeat: -1,
-            yoyo: true
-        });
-    }
-    
-    // 點點動畫（循環）
-    if (dot1.value && dot2.value && dot3.value) {
-        gsap.to(dot1.value, {
-            scale: 1.5,
-            opacity: 1,
-            duration: 0.6,
-            ease: 'power1.inOut',
-            repeat: -1,
-            yoyo: true,
-            delay: 0
-        });
-        gsap.to(dot2.value, {
-            scale: 1.5,
-            opacity: 1,
-            duration: 0.6,
-            ease: 'power1.inOut',
-            repeat: -1,
-            yoyo: true,
-            delay: 0.2
-        });
-        gsap.to(dot3.value, {
-            scale: 1.5,
-            opacity: 1,
-            duration: 0.6,
-            ease: 'power1.inOut',
-            repeat: -1,
-            yoyo: true,
-            delay: 0.4
-        });
-    }
-};
-
-const hide = () => {
-    if (overlayRef.value) {
-        gsap.to(overlayRef.value, {
-            opacity: 0,
-            duration: 0.3,
-            ease: 'power2.in',
-            onComplete: () => {
-                isLoading.value = false;
-                // 停止所有動畫
-                gsap.killTweensOf([iconRef.value, dot1.value, dot2.value, dot3.value]);
-            }
-        });
-    }
-};
-
-defineExpose({
-    show,
-    hide
-});
+const loading = ref(true);
+function hide() {
+    loading.value = false;
+}
+defineExpose({ hide });
 </script>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    img { animation: appear .42s ease-out; }
+    .progress { animation: sweep 1s ease-in-out infinite alternate; }
+    .splash-leave-active { transition: opacity .25s ease; pointer-events: none; }
+    .splash-leave-to { opacity: 0; }
+}
+@keyframes appear {
+    from { opacity: 0; transform: scale(.82); }
+}
+@keyframes sweep {
+    to { transform: translateX(100%); }
+}
+</style>

@@ -1,150 +1,177 @@
 <template>
-    <div ref="searchBarRef" class="absolute top-2.5 right-15 z-10 w-[80vw] md:w-[350px] z-30">
-        <div class="relative items-center">
-            <input
-                v-model="searchQuery"
-                @input="handleSearch"
-                @focus="handleFocus"
-                type="text"
-                placeholder="搜尋站點名稱..."
-                class="w-full px-3 py-2 md:py-2.5 pr-10 bg-white dark:bg-gray-800 dark:text-gray-100 border-2 border-gray-300/90 dark:border-gray-600 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-semibold text-base placeholder:text-gray-400 dark:placeholder:text-gray-500"
-            />
-            <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
-            
-            <!-- 清除按鈕 -->
-            <button
-                v-if="searchQuery"
-                @click="clearSearch"
-                class="absolute right-9 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
-            >
-                <i class="fa-solid fa-circle-xmark text-base"></i>
+    <div ref="root" class="search absolute top-3 left-3 right-3 md:left-auto md:right-4 md:top-4 md:w-[360px] z-30 text-[#172B46] dark:text-slate-100"
+         @keydown.esc="dismiss">
+        <div class="surface flex items-center gap-3 px-4 h-12 focus-within:ring-2 ring-[#1677D5]">
+            <i class="fa-solid fa-magnifying-glass text-[#1677D5] dark:text-blue-400"></i>
+            <input v-model="query" type="text" aria-label="搜尋站點" autocomplete="off" enterkeyhint="search"
+                   placeholder="搜尋車站、地點或櫃位" class="flex-1 min-w-0 text-base outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
+                   @focus="open" @click="open" @input="open"
+                   @keydown.enter.prevent="selectFirst">
+            <button v-if="query" aria-label="清除搜尋" class="size-8 text-slate-500" @click="query = ''; open()">
+                <i class="fa-solid fa-circle-xmark"></i>
             </button>
         </div>
-        
-        <!-- 搜尋結果下拉列表 -->
-        <div
-            v-if="showResults && searchQuery && filteredStations.length > 0"
-            class="absolute top-full mt-1 w-full bg-white dark:bg-gray-800 border-2 border-gray-300/90 dark:border-gray-600 rounded shadow-lg max-h-[35dvh] overflow-y-auto"
-        >
-            <div
-                v-for="station in filteredStations"
-                :key="station.station"
-                @click="selectStation(station)"
-                class="px-3 md:px-4 py-2.5 md:py-3 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-700 last:border-b-0 transition"
-            >
-                <div class="flex items-start gap-2">
-                    <i class="fa-solid fa-location-dot mt-1 dark:text-gray-300"></i>
-                    <div class="flex-1">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="font-semibold text-gray-800 dark:text-gray-100 text-sm">{{ station.station }}</div>
-                            <span class="text-xs px-2 py-0.5 rounded bg-gradient-to-r text-white flex-shrink-0" :class="getTypeDisplayClass(station.type)">{{ getTypeDisplayName(station.type) }}</span>
-                        </div>
-                        <div class="flex gap-2 mt-1" v-if="station.tag && station.tag.length > 0">
-                            <span v-for="tag in station.tag" :key="tag"
-                                :class="['text-xs px-2 py-0.5 rounded text-white', getTagColorClass(tag)]">
-                                {{ tag }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="mt-1.5 flex items-center justify-between gap-2">
+            <button class="chip" :disabled="!position" :aria-expanded="showNearby" @click="nearby">
+                <i class="fa-solid fa-location-arrow" aria-hidden="true"></i>附近站點
+                <i class="fa-solid fa-chevron-down text-[10px] transition-transform"
+                   :class="{ 'rotate-180': showNearby }" aria-hidden="true"></i>
+            </button>
+            <button class="chip" :aria-pressed="availableOnly" @click="toggleAvailable">
+                <i class="fa-solid" :class="availableOnly ? 'fa-check' : 'fa-box-open'" aria-hidden="true"></i>有空櫃
+            </button>
         </div>
-        
-        <!-- 無結果提示 -->
-        <div
-            v-if="showResults && searchQuery && filteredStations.length === 0"
-            class="absolute top-full mt-1 w-full bg-white dark:bg-gray-800 border-2 border-gray-300/90 dark:border-gray-600 rounded shadow-lg px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center"
-        >
-            <i class="fa-solid fa-circle-exclamation mr-1"></i>
-            找不到符合的站點
+
+        <div v-if="showNearby || (expanded && term)" :key="term" class="surface mt-1.5 max-h-[min(45dvh,420px,calc(100dvh-196px))] overflow-y-auto">
+            <p v-if="!results.length" class="p-4 text-sm">找不到符合的站點，請調整搜尋或篩選條件</p>
+            <button v-for="item in results" :key="stationKey(item.station)" @click="select(item.station)"
+                    class="flex w-full gap-3 items-center text-left py-3 px-4 border-b last:border-0 border-slate-100 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700">
+                <span class="flex-1 min-w-0">
+                    <strong class="flex items-center gap-1.5 text-sm">
+                        <img :src="providers[item.station.type].icon" alt=""
+                             class="size-5 shrink-0 rounded bg-white p-px">
+                        <span class="truncate">{{ item.station.station }}</span>
+                    </strong>
+                    <span class="mt-1 flex flex-wrap gap-1 h-5 overflow-hidden">
+                        <span class="station-tag compact provider-tag" :style="{ '--provider': providers[item.station.type].color }">
+                            {{ getTypeDisplayName(item.station.type) }}
+                        </span>
+                        <span v-for="tag in item.station.tag" :key="tag" class="station-tag compact" :class="getTagColorClass(tag)">{{ tag }}</span>
+                    </span>
+                </span>
+                <span class="shrink-0 self-start text-right text-xs">
+                    <span class="block font-semibold leading-5" :class="item.empty ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-300'">
+                        {{ item.empty === null ? '無即時資訊' : item.empty ? item.empty + ' 個空櫃' : '已滿' }}
+                    </span>
+                    <span v-if="item.distance" class="block mt-1 leading-5 text-slate-500 dark:text-slate-300">{{ item.distance }}</span>
+                </span>
+            </button>
         </div>
+        <button v-else-if="!visible.length && availableOnly" class="surface mt-1 p-3 text-sm w-full" @click="toggleAvailable">沒有符合的站點 · 清除篩選</button>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import type { StationData } from '../../utilities/lockerApi';
-import { getTagColorClass, getTypeDisplayClass, getTypeDisplayName } from '@/utilities/colorUtils';
+import { computed, ref } from 'vue';
+import { onClickOutside } from '@vueuse/core';
+import mapboxgl from 'mapbox-gl';
+import type { StationData } from '@/utilities/lockerApi';
+import { providers } from '@/utilities/providers';
+import { countEmpty, stationKey } from '@/utilities/lockerFilters';
+import { getTagColorClass, getTypeDisplayName } from '@/utilities/colorUtils';
 
 const props = defineProps<{
-    stations: StationData[];
+    visible: StationData[];
+    position: [number, number] | null;
 }>();
+const availableOnly = defineModel<boolean>({ required: true });
+const emit = defineEmits<{ select: [station: StationData]; interact: [] }>();
+const root = ref<HTMLElement>();
+const query = ref('');
+const expanded = ref(false);
+const term = computed(() => normalize(query.value));
+const showNearby = computed(() => expanded.value && !term.value && !!props.position);
 
-const emit = defineEmits<{
-    select: [station: StationData];
-}>();
+try {
+    localStorage.removeItem('lockermaps-recent');
+} catch {
+    // 瀏覽器停用本機儲存時仍可搜尋。
+}
 
-const searchQuery = ref('');
-const showResults = ref(false);
-const searchBarRef = ref<HTMLElement | null>(null);
+function normalize(value: string) {
+    return value.toLowerCase().replace(/\s/g, '').replace(/臺/g, '台').replace(/北車/g, '台北車站');
+}
 
-// 過濾站點
-const filteredStations = computed(() => {
-    if (!searchQuery.value.trim()) return [];
-    
-    const query = searchQuery.value.toLowerCase().trim();
-    return props.stations
-        .filter(station => 
-            station.station?.toLowerCase().includes(query) ||
-            station.type?.toLowerCase().includes(query)
-        )
-        .slice(0, 10); // 最多顯示 10 筆結果
+const results = computed(() => {
+    if (!expanded.value || (!term.value && !props.position)) return [];
+    const origin = props.position && new mapboxgl.LngLat(...props.position);
+    let stations = props.visible;
+    if (term.value) {
+        stations = stations.filter(s => [
+            s.station, s.type, getTypeDisplayName(s.type), ...(s.tag ?? []), ...s.details.map(d => d.loc)
+        ].some(value => normalize(value || '').includes(term.value)));
+    } else if (origin) {
+        stations = stations.filter(s => s.lng && s.lat);
+    }
+
+    const rows = stations.map(station => ({
+        station,
+        empty: countEmpty(station.details),
+        meters: origin && station.lng && station.lat
+            ? origin.distanceTo(new mapboxgl.LngLat(station.lng, station.lat)) : null
+    }));
+    rows.sort((a, b) => {
+        if (a.meters !== b.meters) return (a.meters ?? Infinity) - (b.meters ?? Infinity);
+        // 同距離或無定位時，空櫃多的優先，未回報櫃況的排最後。
+        return (b.empty ?? -1) - (a.empty ?? -1);
+    });
+    return rows.slice(0, 10).map(({ station, empty, meters }) => ({
+        station,
+        empty,
+        distance: meters == null ? '' : meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km'
+    }));
 });
 
-// 選擇站點
-const selectStation = (station: StationData) => {
-    emit('select', station);
-    showResults.value = false;
-};
-
-// 清除搜尋
-const clearSearch = () => {
-    searchQuery.value = '';
-    showResults.value = false;
-};
-
-// 點擊外部關閉結果
-const handleClickOutside = (event: MouseEvent) => {
-    const target = event.target as HTMLElement;
-    if (searchBarRef.value && !searchBarRef.value.contains(target)) {
-        showResults.value = false;
-    }
-};
-
-// 處理搜尋輸入
-const handleSearch = () => {
-    showResults.value = true;
-};
-
-// 處理聚焦事件
-const handleFocus = () => {
-    if (searchQuery.value.trim()) {
-        showResults.value = true;
-    }
-};
-
-// 監聽點擊外部事件
-if (typeof window !== 'undefined') {
-    document.addEventListener('click', handleClickOutside);
+function open() {
+    if (expanded.value) return;
+    expanded.value = true;
+    emit('interact');
 }
+function dismiss() {
+    expanded.value = false;
+}
+onClickOutside(root, dismiss);
+
+function toggleAvailable() {
+    emit('interact');
+    availableOnly.value = !availableOnly.value;
+}
+function nearby() {
+    if (showNearby.value) return dismiss();
+    query.value = '';
+    open();
+}
+function select(station: StationData) {
+    query.value = '';
+    dismiss();
+    emit('select', station);
+}
+function selectFirst(event: KeyboardEvent) {
+    if (!event.isComposing && results.value[0]) {
+        (event.target as HTMLInputElement).blur();
+        select(results.value[0].station);
+    }
+}
+defineExpose({ dismiss });
 </script>
 
 <style scoped>
-/* 自定義滾動條 */
-div::-webkit-scrollbar {
-    width: 6px;
+.provider-tag {
+    background: color-mix(in srgb, var(--provider) 9%, white);
+    color: color-mix(in srgb, var(--provider) 75%, black);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--provider) 16%, transparent);
+    letter-spacing: .01em;
 }
-
-div::-webkit-scrollbar-track {
-    background: #f1f1f1;
+.surface, .chip {
+    background: var(--surface);
+    box-shadow: var(--float-shadow);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
 }
-
-div::-webkit-scrollbar-thumb {
-    background: #888;
-    border-radius: 3px;
+.chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    min-height: 36px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+    white-space: nowrap;
 }
-
-div::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
+.chip i { color: var(--accent); }
+.chip:disabled { color: var(--muted); opacity: .65; cursor: not-allowed; }
+.chip:disabled i { color: inherit; }
+.chip[aria-expanded=true] i, .chip[aria-pressed=true] i { color: inherit; }
 </style>
