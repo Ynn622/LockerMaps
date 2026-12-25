@@ -33,7 +33,7 @@
                 </div>
             </div>
             <div ref="scrollArea" class="flex-1 overflow-y-auto overscroll-contain px-4">
-                <div class="flex items-baseline gap-2 text-sm mt-3" aria-live="polite">
+                <div class="flex items-baseline gap-2 text-sm mt-2" aria-live="polite">
                     <template v-if="empty !== null">
                         <strong class="text-3xl tabular-nums" :class="summaryColor">{{ empty }}</strong> 個空櫃
                     </template>
@@ -48,12 +48,13 @@
                      :class="[summaryColor, empty === 0 ? 'bg-red-100 dark:bg-red-900' : 'bg-slate-100 dark:bg-slate-700']">
                     <div class="h-full rounded-full bg-current transition-[width]" :style="{ width: ratio + '%' }"></div>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap my-3">
+                <div class="flex items-center gap-1.5 flex-wrap my-2.5">
+                    <i class="fa-solid fa-filter muted text-[11px]" aria-hidden="true"></i>
                     <button v-for="size in ['全部', ...sizes]" :key="size" class="size-option" :data-size="size"
                             :aria-pressed="size === '全部' ? !selectedSizes.length : selectedSizes.includes(size)"
                             @click="toggleSize(size)">{{ size }}</button>
-                    <label class="ml-auto flex items-center gap-2 whitespace-nowrap text-sm cursor-pointer">
-                        <input type="checkbox" v-model="onlyEmpty" class="size-4 accent-[#1677D5]">只看有空櫃
+                    <label class="ml-auto flex items-center gap-1.5 whitespace-nowrap text-[13px] cursor-pointer">
+                        <input type="checkbox" v-model="onlyEmpty" class="size-3.5 accent-[#1677D5]">只看有空櫃
                     </label>
                 </div>
                 <p v-if="!rows.length" class="muted text-sm text-center py-5">沒有符合條件的櫃位，請調整篩選</p>
@@ -241,13 +242,24 @@ defineExpose({ show, close });
     background: var(--tone);
     color: white;
 }
+@media (prefers-color-scheme: dark) {
+    .size-option[aria-pressed=false] {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+    }
+    .size-option[aria-pressed=true] {
+        background: color-mix(in srgb, var(--tone) 45%, white);
+        color: #0f172a;
+        font-weight: 700;
+    }
+}
 .size-option {
     transition: background-color .18s, color .18s;
-    min-width: 34px;
-    min-height: 28px;
-    padding: 4px 10px;
+    min-width: 32px;
+    min-height: 26px;
+    padding: 3px 9px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
 }
 .badge {
     border-radius: 6px;
