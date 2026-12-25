@@ -1,6 +1,7 @@
 <template>
     <Transition name="splash">
-        <div v-if="loading" role="status" class="fixed inset-0 z-[9999] grid place-items-center bg-[#F4F8FC]/95 dark:bg-gray-900/95 backdrop-blur-lg">
+        <div v-if="loading" role="status" @gesturestart.prevent
+             class="fixed inset-0 z-[9999] touch-none grid place-items-center bg-[#F4F8FC]/95 dark:bg-gray-900/95 backdrop-blur-lg">
             <div class="text-center">
                 <img src="/app-icon.png" alt="" class="rounded-[22%] mx-auto size-24 mb-4">
                 <div class="font-['DM_Sans',system-ui,sans-serif] text-3xl font-bold tracking-[-0.04em] text-[#172B46] dark:text-white">

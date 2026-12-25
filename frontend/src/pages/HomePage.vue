@@ -560,6 +560,8 @@ defineExpose({
 
 <style>
 .locker-home {
+    /* 允許列表滑動，雙指縮放由 Mapbox 處理。 */
+    touch-action: pan-x pan-y;
     --surface: #fff;
     --edge: #e2e8f0;
     --ink: #172b46;
