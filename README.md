@@ -1,89 +1,87 @@
-# LockerMaps 台灣置物櫃地圖
+<p align="center">
+  <a href="https://lockermaps.net/">
+    <img src="frontend/public/logo.png" width="112" alt="LockerMaps">
+  </a>
+</p>
+
+<h1 align="center">LockerMaps 台灣置物櫃地圖</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Vue.js-4FC08D?logo=vue.js&logoColor=white" alt="Vue.js">
-  <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white" alt="Vite">
-  <img src="https://img.shields.io/badge/TailwindCSS-06B6D4?logo=tailwindcss&logoColor=white" alt="TailwindCSS">
-  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black" alt="Firebase">
+  <strong>FIND A LOCKER. GO ANYWHERE.</strong><br>
+  找到置物櫃，出門更自在！
 </p>
 
 <p align="center">
-  <strong>台灣置物櫃速查！</strong><br>
-  <em>捷運、台鐵、高鐵、百貨商場置物櫃資訊一把抓！</em>
+  <a href="https://lockermaps.net/"><strong>開啟地圖 →</strong></a>
 </p>
 
----
 
-## 🌟 專案介紹
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Vue%203-4FC08D?logo=vue.js&amp;logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?logo=tailwindcss&amp;logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&amp;logoColor=white" alt="FastAPI">
+</p>
 
-LockerMaps 是一個幫助使用者快速尋找台灣各地置物櫃的互動式地圖應用。涵蓋交通樞紐與各大商圈，提供方便、即時的寄物櫃資訊查詢服務。包含直覺的地圖介面與標籤篩選功能。
+## 全台覆蓋 ｜ 即時查詢 ｜ 輕鬆寄
 
-## 🚀 核心功能
+在地圖上搜尋站名，或開啟定位查看附近的置物櫃。點選站點後，就能依行李尺寸篩選櫃型，查看位置、費用和剩餘空櫃數。
 
-- 🗺️ **互動地圖查詢**: 整合 Mapbox GL，直覺拖曳尋找附近的置物櫃。
-- 🔍 **分類篩選**: 支援捷運站、台鐵/高鐵站與百貨商場等分類篩選。
-- 📝 **使用者反饋 (Feedback)**: 問題回報與建議系統。
-- 📱 **RWD 響應式設計**: 手機、平板、電腦皆能順暢操作。
-- 🌓 **深色/淺色模式**: 系統預設自適應主題切換。
+- **查找櫃位**　依櫃號、空櫃數或總櫃數排序，快速找到適合的櫃子。
+- **查看櫃況**　地圖顯示上次更新時間。部分站點仍在更新時，可先瀏覽已載入的資料。
+- **回報資訊**　在「關於我們」的意見回饋表單補充地點、回報錯誤或提出建議。
 
-## 🛠️ 技術棧 (Tech Stack)
+手機、平板和電腦皆可使用，頁面會跟隨系統切換深淺色模式。
 
-### 前端 (Frontend)
-- **核心**: Vue 3 (Composition API), Vite, TypeScript
-- **樣式**: Tailwind CSS v4, CSS Variables
-- **地圖**: Mapbox GL
-- **動畫**: GSAP
-- **工具庫**: VueUse, Vue Router
+## 資料來源
 
-### 後端 (Backend)
-- **框架**: Python FastAPI
-- **資料庫**: Firebase (Firestore/Realtime DB)
-- **部署**: Docker, Hugging Face Spaces (具備 CORS 與 Basic Auth 防護)
+| 來源 | 查詢範圍與限制 |
+| --- | --- |
+| [台北捷運](https://www.metro.taipei/cp.aspx?n=074C9E96AEC24806) | 捷運站內寄物櫃，優先使用北捷官方 API |
+| [Storeasy 收多易](https://www.storeasy.com.tw/) | 指定據點的智慧置物櫃，有分區資料時可查看各區櫃況 |
+| [OWL Locker](https://owlocker.com/#/querysite) | 各地智慧寄物櫃據點 |
+| [臺鐵](https://lockerinfo.autosale.com.tw/) | 部分車站的置物櫃 |
+| 高雄捷運 | 提供位置與規格，暫無即時空櫃數 |
 
----
-
-## 📂 專案結構
-
-```text
-Lockers/
-├── backend/                # FastAPI 後端目錄
-│   ├── API/                # 路由定義 (locker, feedback)
-│   ├── services/           # 商業邏輯與資料庫操作
-│   ├── util/               # 工具函式庫 (Config, Env, Logger)
-│   ├── app.py              # FastAPI 進入點
-│   └── Dockerfile          # 後端容器化設定
-└── frontend/               # Vue 前端目錄
-    ├── src/
-    │   ├── assets/         # 靜態資源
-    │   ├── components/     # 共用 UI 元件 (地圖, 搜尋, 彈出視窗)
-    │   ├── composables/    # 組合式函數 (DarkMode, Toast)
-    │   ├── pages/          # 頁面檢視 (Home, About)
-    │   ├── router/         # Vue Router 定義
-    │   └── utilities/      # API 請求與工具函式
-    └── tailwind.config.ts  # Tailwind CSS 設定
-```
+使用者也能透過意見回饋補充站點資訊。各來源提供的欄位與更新時間可能不同。
 
 ## 本機一鍵啟動
 
-先安裝 Python 3.11 和 Node.js 22.12 以上版本（含 npm）。在 macOS 的 Finder 連按兩下 `start.command`，也可以在專案根目錄執行下方指令。
+建議使用 Python 3.11 和 Node.js 22.12 以上版本（含 npm）。首次啟動前，請先在本機設定以下環境變數。
+
+| 檔案 | 變數 | 用途 |
+| --- | --- | --- |
+| `frontend/.env` | `VITE_MAPBOX_TOKEN` | 載入 Mapbox 地圖 |
+| `backend/.env` | `FIREBASE_SECRET` | Firebase 服務帳戶憑證的 JSON 字串 |
+| `backend/.env` | `DOCS_USERNAME`、`DOCS_PASSWORD` | API 文件帳號與密碼 |
+| `backend/.env` | `STOREASY_SITE_CODES`（選填） | 用逗號分隔據點代碼，預設為 `EL012,S051,EL002,EL034` |
+
+在 macOS 的 Finder 連按兩下 [start.command](start.command)，或在專案根目錄執行下列指令。
 
 ```bash
 ./start.command
 ```
 
-腳本預設使用目前的 `python3`，並在缺少套件時安裝所需套件。若要建立或重用專案的 Python 虛擬環境，請執行 `./start.command --venv`。
+腳本預設使用目前的 `python3`，按需安裝後端套件，並透過 `npm ci` 依照前端鎖定版本安裝相依套件。若要建立或重用 `backend/.venv`，改用 `./start.command --venv`。
 
-前端使用 `http://localhost:5173`，API 使用 `http://127.0.0.1:7860`。按 `Ctrl+C` 可同時停止兩個服務。
+啟動後開啟 [本機地圖](http://localhost:5173/)，前端會連到 [本機 API](http://127.0.0.1:7860/Locker)。按 `Ctrl+C` 可同時停止兩個服務。
 
-地圖需要在 `frontend/.env` 設定 `VITE_MAPBOX_TOKEN`。Firebase 與 API 文件帳密請依 [後端開發指南](backend/README.md) 設定在 `backend/.env`。
+## 專案結構
 
-## 📄 授權
+| 路徑 | 內容 |
+| --- | --- |
+| [frontend/src/pages](frontend/src/pages/) | 地圖、關於頁和共用元件 |
+| [frontend/src/utilities](frontend/src/utilities/) | API 請求、櫃況資料與版本檢查 |
+| [backend/API](backend/API/) | 置物櫃與意見回饋路由 |
+| [backend/services](backend/services/) | 資料擷取、快取、背景更新與資料庫存取 |
+| [backend/util](backend/util/) | 站點設定、座標與日誌工具 |
+
+分開啟動前後端時，可參考[前端指南](frontend/README.md)與[後端指南](backend/README.md)。
+
+## 授權
 
 本專案僅供學習與娛樂用途。
-
----
 
 <p align="center">
   <sub>© 2026 LockerMaps. All rights reserved.</sub>

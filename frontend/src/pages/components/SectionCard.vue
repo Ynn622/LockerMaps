@@ -1,15 +1,13 @@
 <template>
-    <section class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 md:p-8">
-        <!-- 標題區塊 -->
-        <div class="flex items-center gap-2 md:gap-3 mb-2 md:mb-3">
-            <i :class="['text-xl md:text-2xl', iconClass]"></i>
-            <h2 class="text-xl md:text-2xl font-bold text-gray-800 dark:text-gray-100">{{ title }}</h2>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 md:p-8 dark:border-slate-700 dark:bg-gray-800">
+        <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+            <h2 class="flex items-center gap-2.5 text-xl md:text-2xl font-bold tracking-wide text-[#172B46] dark:text-gray-100">
+                <i :class="iconClass" aria-hidden="true" class="text-lg text-[#1677D5] dark:text-blue-400"></i>
+                {{ title }}
+            </h2>
+            <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{{ description }}</p>
         </div>
-        
-        <!-- 內容插槽 -->
-        <div class="text-gray-700 dark:text-gray-300 text-sm md:text-base">
-            <slot></slot>
-        </div>
+        <slot />
     </section>
 </template>
 
@@ -17,5 +15,6 @@
 defineProps<{
     title: string;
     iconClass: string;
+    description: string;
 }>();
 </script>
