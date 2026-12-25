@@ -11,6 +11,14 @@ const BUILD_TIME = now.toISOString();
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
+  server: {
+    proxy: {
+      '/api/': {
+        target: 'http://127.0.0.1:7860',
+        rewrite: path => path.slice('/api'.length)
+      }
+    }
+  },
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION)
   },
