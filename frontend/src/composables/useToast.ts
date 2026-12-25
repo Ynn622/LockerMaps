@@ -13,5 +13,8 @@ export const useToast = () => {
         return null;
     }
     
-    return toast.value;
+    // 頁面 setup 時全域 Toast 可能尚未掛載，顯示訊息時再讀取實例。
+    return {
+        show: (...args: Parameters<InstanceType<typeof Toast>['show']>) => toast.value?.show(...args)
+    };
 };

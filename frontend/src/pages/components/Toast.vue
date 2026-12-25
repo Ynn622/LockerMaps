@@ -71,6 +71,7 @@ defineExpose({
 <style scoped>
 .toast-container {
     transform: translateX(-50%);
+    pointer-events: none;
 }
 
 .toast-enter-active,
