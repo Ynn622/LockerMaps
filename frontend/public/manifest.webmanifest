@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "LockerMaps - 台灣置物櫃地圖",
+  "short_name": "LockerMaps",
+  "lang": "zh-Hant-TW",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F8FC",
+  "theme_color": "#1976D2",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
