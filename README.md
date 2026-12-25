@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&amp;logoColor=white" alt="FastAPI">
 </p>
 
-## 全台覆蓋 ｜ 即時查詢 ｜ 輕鬆寄
+## 全台覆蓋 ｜ 即時查詢 ｜ 輕鬆寄物
 
 在地圖上搜尋站名，或開啟定位查看附近的置物櫃。點選站點後，就能依行李尺寸篩選櫃型，查看位置、費用和剩餘空櫃數。
 

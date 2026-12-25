@@ -17,7 +17,7 @@
                 <p class="flex w-full items-center justify-center divide-x divide-blue-300 dark:divide-blue-700 text-sm sm:text-base font-semibold tracking-wider text-slate-600 dark:text-slate-300">
                     <span class="pr-3 sm:pr-5">全台覆蓋</span>
                     <span class="px-3 sm:px-5">即時查詢</span>
-                    <span class="pl-3 sm:pl-5">輕鬆寄</span>
+                    <span class="pl-3 sm:pl-5">輕鬆寄物</span>
                 </p>
             </header>
 
