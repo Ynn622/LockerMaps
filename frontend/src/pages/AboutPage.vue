@@ -27,8 +27,9 @@
                         <li v-for="source in dataSources" :key="source.title" class="group/row">
                             <component :is="source.link ? 'a' : 'div'" :href="source.link"
                                 class="flex items-center gap-2.5 py-2.5 group-first/row:pt-0 group" :class="{ 'hover:text-blue-600 dark:hover:text-blue-400': source.link }">
-                                <span class="grid size-8 shrink-0 place-items-center rounded-lg text-sm bg-blue-50 text-[#1677D5] dark:bg-blue-950 dark:text-blue-300">
-                                    <i :class="source.icon" aria-hidden="true"></i>
+                                <img v-if="source.icon" :src="source.icon" alt="" class="size-8 shrink-0 rounded-lg bg-white p-1">
+                                <span v-else class="grid size-8 shrink-0 place-items-center text-xl text-[#1677D5] dark:text-blue-300">
+                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
                                 </span>
                                 <h3 class="flex-1 font-semibold text-base leading-5">{{ source.title }}</h3>
                                 <span v-if="source.note" class="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-200">
@@ -152,6 +153,7 @@ import Toast from './components/Toast.vue';
 import SectionCard from './components/SectionCard.vue';
 import { logger } from '../utilities/logger';
 import { API_BASE_URL } from '../utilities/apiConfig';
+import { providers } from '../utilities/providers';
 
 gsap.registerPlugin(ScrollTrigger);
 const aboutPage = ref<HTMLElement | null>(null);
@@ -183,32 +185,31 @@ const emailError = ref('');
 const dataSources = [
     {
         title: '台北捷運',
-        icon: 'fa-solid fa-train-subway',
+        icon: providers.MRT.icon,
         link: 'https://www.metro.taipei/cp.aspx?n=074C9E96AEC24806'
     },
     {
-        title: 'Storeasy 收多易',
-        icon: 'fa-solid fa-box-archive',
-        link: 'https://www.storeasy.com.tw/'
-    },
-    {
-        title: 'OWL Locker',
-        icon: 'fa-solid fa-suitcase-rolling',
-        link: 'https://owlocker.com/#/querysite'
-    },
-    {
         title: '臺鐵',
-        icon: 'fa-solid fa-train',
+        icon: providers.TRA.icon,
         link: 'https://lockerinfo.autosale.com.tw/'
     },
     {
+        title: 'OWL Locker',
+        icon: providers.OWL.icon,
+        link: 'https://owlocker.com/#/querysite'
+    },
+    {
+        title: 'Storeasy 收多易',
+        icon: providers.Storeasy.icon,
+        link: 'https://www.storeasy.com.tw/'
+    },
+    {
         title: '高雄捷運',
-        icon: 'fa-solid fa-train-subway',
+        icon: providers.KRTC.icon,
         note: '無即時櫃況'
     },
     {
-        title: '使用者回報',
-        icon: 'fa-solid fa-location-dot'
+        title: '使用者回報'
     }
 ];
 
