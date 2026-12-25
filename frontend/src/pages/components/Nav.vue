@@ -29,6 +29,17 @@
                 class="text-gray-700 dark:text-gray-300 hover:text-blue-500">加入主畫面</button>
         <router-link to="/about" class="first:mt-3 last:mb-3 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">關於我們</router-link>
     </div>
+    <dialog ref="shareDialog" aria-labelledby="share-title"
+            class="m-auto w-80 max-w-[90vw] rounded-2xl p-5 text-slate-800 dark:bg-slate-800 dark:text-white backdrop:bg-slate-950/50">
+        <h2 id="share-title" class="text-lg font-bold">分享 LockerMaps</h2>
+        <p class="mt-3 text-sm" aria-live="polite">{{ copyFailed ? '請長按下方網址，選擇「複製」。' : '複製網址後，貼到訊息中分享給朋友。' }}</p>
+        <input readonly aria-label="分享網址" :value="shareUrl" @focus="selectUrl"
+               class="my-4 w-full rounded-lg border border-slate-400 p-2 text-base">
+        <div class="flex gap-3">
+            <button class="flex-1 rounded-xl py-2" @click="shareDialog?.close()">關閉</button>
+            <button class="flex-1 rounded-xl bg-[#126cc5] py-2 font-semibold text-white" @click="copyUrl">複製網址</button>
+        </div>
+    </dialog>
     <dialog ref="guide" aria-labelledby="install-title"
             class="m-auto w-80 max-w-[90vw] rounded-2xl p-5 text-slate-800 dark:bg-slate-800 dark:text-white backdrop:bg-slate-950/50">
         <h2 id="install-title" class="flex items-center gap-3 text-lg font-bold">
@@ -62,32 +73,38 @@ defineProps<{
 
 const toast = useToast();
 
-const shared = () => {
-    const shareData = {
-        title: 'LockerMaps - 台灣置物櫃速查',
-        text: '快速查找台灣各地的置物櫃位置與資訊！',
-        url: window.location.origin
-    };
+// 從區網測試或主畫面開啟時，也分享朋友能存取的公開網址。
+const shareUrl = 'https://lockermaps.net/';
+const shareDialog = ref<HTMLDialogElement>();
+const copyFailed = ref(false);
 
+async function shared() {
+    if (isMenuOpen.value) toggleMenu();
     if (navigator.share) {
-        navigator.share(shareData)
-            .then(() => {
-                toast?.show('感謝您的分享！', 'success');
-            })
-            .catch((error) => {
-                toast?.show('分享失敗，請稍後再試。', 'error');
-                console.error('分享失敗:', error);
-            });
-    } else {
-        // 複製連結到剪貼簿
         try {
-            navigator.clipboard.writeText(shareData.url);
-            toast?.show('已複製連結到剪貼簿', 'success');
+            await navigator.share({ title: 'LockerMaps - 台灣置物櫃速查', url: shareUrl });
+            return;
         } catch (error) {
-            toast?.show('複製連結失敗', 'error');
+            if (error instanceof Error && error.name === 'AbortError') return;
         }
     }
-};
+    copyFailed.value = false;
+    shareDialog.value?.showModal();
+}
+
+function selectUrl(event: FocusEvent) {
+    (event.target as HTMLInputElement).select();
+}
+
+async function copyUrl() {
+    try {
+        await navigator.clipboard.writeText(shareUrl);
+        shareDialog.value?.close();
+        toast?.show('已複製分享網址', 'success');
+    } catch {
+        copyFailed.value = true;
+    }
+}
 
 const isMenuOpen = ref(false);
 const guide = ref<HTMLDialogElement>();
