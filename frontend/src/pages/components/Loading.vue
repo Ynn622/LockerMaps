@@ -1,5 +1,5 @@
 <template>
-    <Transition name="splash">
+    <Transition name="splash" @after-leave="emit('ready')">
         <div v-if="loading" role="status" @gesturestart.prevent
              class="fixed inset-0 z-[9999] touch-none grid place-items-center bg-[#F4F8FC]/95 dark:bg-gray-900/95 backdrop-blur-lg">
             <div class="text-center">
@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+const emit = defineEmits<{ ready: [] }>();
 const loading = ref(true);
 function hide() {
     loading.value = false;

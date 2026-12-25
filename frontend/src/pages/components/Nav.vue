@@ -1,33 +1,38 @@
 <template>
     <!-- 頂部標題列 Nav -->
-    <div class="sticky top-0 z-1000 flex h-17 shrink-0 items-center justify-between px-4 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200 dark:border-gray-700">
-        <a href="/" class="flex items-center gap-3">
+    <div ref="bar" class="sticky top-0 z-1000 flex h-17 shrink-0 items-center justify-between px-4 md:px-6 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200 dark:border-gray-700">
+        <router-link to="/" class="flex items-center gap-2.5" @click="isMenuOpen = false">
             <img src="/app-icon.png" class="rounded-[22%] size-10" alt="">
             <span class="flex flex-col gap-0.5">
                 <span class="font-['DM_Sans',system-ui,sans-serif] text-[22px] leading-6 font-bold tracking-[-0.8px] text-[#172B46] dark:text-gray-100">Locker<span class="text-[#1677D5] dark:text-blue-400">Maps</span></span>
                 <span class="text-[11px] leading-[14px] font-medium tracking-[1.5px] text-[#637791] dark:text-slate-400">台灣置物櫃速查</span>
             </span>
-        </a>
-        <!-- 電腦版：選單列 -->
-        <div class="hidden md:flex items-center px-3 gap-8 rounded-md text-sm font-bold">
-            <button @click="shared()" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">推薦朋友</button>
-            <button v-if="isMobileDevice && !standalone && !installed" @click="install"
-                    class="text-gray-700 dark:text-gray-300 hover:text-blue-500">加入主畫面</button>
-            <router-link to="/about" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">關於我們</router-link>
-        </div>
-        <!-- 手機版：漢堡選單 -->
-        <button type="button" @click="toggleMenu" aria-label="主選單" aria-controls="mobileMenu" :aria-expanded="isMenuOpen"
-            class="flex md:hidden size-11 -mr-3 flex-col items-center justify-center gap-1.5 text-[#172B46] dark:text-gray-100">
-            <span v-for="line in 3" :key="line" class="h-0.5 w-5 rounded-full bg-current"></span>
+        </router-link>
+        <button ref="toggle" data-tour="install" type="button" aria-label="主選單" aria-controls="mobileMenu"
+                :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen"
+                class="grid md:hidden size-11 -mr-1 place-items-center rounded-xl text-[#172B46] dark:text-gray-100 aria-expanded:bg-blue-50 aria-expanded:text-blue-700 dark:aria-expanded:bg-slate-800 dark:aria-expanded:text-blue-300">
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path :d="isMenuOpen ? 'M5 5l14 14M5 19L19 5' : 'M3 5h18M3 12h18M3 19h18'" />
+            </svg>
         </button>
-    </div>
-    <!-- 手機版選單下拉 -->
-    <div id="mobileMenu" :inert="!isMenuOpen" class="flex flex-col md:hidden top-17 px-4 gap-5 h-0 bg-white dark:bg-gray-800 shadow-md w-full text-sm font-bold opacity-0 overflow-hidden items-start"
-        :class="[isMenuOpen ? 'z-40' : 'z-0', flow]">
-        <button @click="shared()" class="first:mt-3 last:mb-3 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">推薦朋友</button>
-        <button v-if="isMobileDevice && !standalone && !installed" @click="install"
-                class="text-gray-700 dark:text-gray-300 hover:text-blue-500">加入主畫面</button>
-        <router-link to="/about" class="first:mt-3 last:mb-3 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">關於我們</router-link>
+        <nav id="mobileMenu" aria-label="網站導覽" :class="{ open: isMenuOpen }"
+             class="nav-links flex flex-col md:flex-row gap-1 text-sm font-semibold text-[#223752] dark:text-slate-100">
+            <button v-if="onTour" @click="closeMenu(); onTour()">
+                <i class="fa-regular fa-compass" aria-hidden="true"></i>使用導覽
+            </button>
+            <button @click="shared">
+                <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>推薦朋友
+            </button>
+            <button v-if="showInstall" data-tour="install" @click="install">
+                <i class="fa-regular fa-square-plus" aria-hidden="true"></i>加入主畫面
+            </button>
+            <router-link v-if="$route.name === 'about'" to="/" @click="closeMenu">
+                <i class="fa-regular fa-map" aria-hidden="true"></i>回到地圖
+            </router-link>
+            <router-link v-else to="/about" @click="closeMenu">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>關於我們
+            </router-link>
+        </nav>
     </div>
     <dialog ref="shareDialog" aria-labelledby="share-title"
             class="m-auto w-80 max-w-[90vw] rounded-2xl p-5 text-slate-800 dark:bg-slate-800 dark:text-white backdrop:bg-slate-950/50">
@@ -65,13 +70,13 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { installed, standalone, isMobileDevice, isAppleMobile, requestInstall } from '@/utilities/install';
+import { showInstall, isAppleMobile, requestInstall } from '@/utilities/install';
 import InstallIcon from './InstallIcon.vue';
-import gsap from 'gsap';
+import { onClickOutside, onKeyStroke } from '@vueuse/core';
 import { useToast } from '@/composables/useToast';
 
-defineProps<{ 
-    flow: string;
+defineProps<{
+    onTour?: () => void;
 }>();
 
 const toast = useToast();
@@ -82,7 +87,7 @@ const shareDialog = ref<HTMLDialogElement>();
 const copyFailed = ref(false);
 
 async function shared() {
-    if (isMenuOpen.value) toggleMenu();
+    closeMenu();
     if (navigator.share) {
         try {
             await navigator.share({ title: 'LockerMaps - 台灣置物櫃速查', url: shareUrl });
@@ -113,34 +118,73 @@ const isMenuOpen = ref(false);
 const guide = ref<HTMLDialogElement>();
 
 async function install() {
-    if (isMenuOpen.value) toggleMenu();
+    closeMenu();
     if (!await requestInstall()) guide.value?.showModal();
 }
 
-const toggleMenu = () => {
-    isMenuOpen.value = !isMenuOpen.value;
-    if (isMenuOpen.value) {
-        showMobileMenu();
-    } else {
-        hideMobileMenu();
-    }
-};
+const bar = ref<HTMLElement>();
+const toggle = ref<HTMLButtonElement>();
 
-const showMobileMenu = () => {
-    const menu = document.getElementById('mobileMenu');
-    gsap.to(menu,
-        { height: 'auto', opacity: 1, duration: 0.3, ease: 'power2.out' }
-    );
-};
+function closeMenu() {
+    if (!isMenuOpen.value) return;
+    isMenuOpen.value = false;
+    toggle.value?.focus({ preventScroll: true });
+}
 
-const hideMobileMenu = () => {
-    const menu = document.getElementById('mobileMenu');
-    gsap.to(menu, {
-        height: 0,
-        opacity: 0,
-        duration: 0.3,
-        ease: 'power2.in'
-    });
-};
-
+onClickOutside(bar, () => { isMenuOpen.value = false; });
+onKeyStroke('Escape', closeMenu);
 </script>
+
+<style scoped>
+.nav-links > * {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+.nav-links i {
+    width: 18px;
+    text-align: center;
+    font-size: 16px;
+    color: #126cc5;
+}
+.nav-links > :is(:hover, :focus-visible) {
+    background: #1677d510;
+}
+@media (width < 48rem) {
+    .nav-links {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 12px;
+        width: min(216px, 92vw);
+        padding: 6px;
+        max-height: calc(100dvh - 92px);
+        overflow-y: auto;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        box-shadow: 0 10px 32px #10294f26;
+        transform-origin: top right;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(-6px) scale(.97);
+    }
+    .nav-links.open {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+    }
+    .nav-links > * { min-height: 46px; gap: 14px; font-size: 15px; }
+    @media (prefers-reduced-motion: no-preference) {
+        .nav-links { transition: opacity .16s, transform .16s, visibility .16s; }
+    }
+}
+@media (prefers-color-scheme: dark) {
+    .nav-links i { color: #93c5fd; }
+    .nav-links > :is(:hover, :focus-visible) { background: #93c5fd1a; }
+    @media (width < 48rem) {
+        .nav-links { background: #1e293b; border-color: #384861; }
+    }
+}
+</style>

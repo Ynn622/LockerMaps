@@ -1,4 +1,4 @@
-import { ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 
 interface InstallEvent extends Event {
@@ -10,6 +10,8 @@ export const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
 export const isMobileDevice = isAppleMobile || /Android/.test(navigator.userAgent);
 export const standalone = useMediaQuery('(display-mode: standalone)');
 export const installed = ref((navigator as Navigator & { standalone?: boolean }).standalone === true);
+
+export const showInstall = computed(() => isMobileDevice && !standalone.value && !installed.value);
 
 // 跨頁保留瀏覽器提供的一次性安裝提示。
 const pending = shallowRef<InstallEvent>();

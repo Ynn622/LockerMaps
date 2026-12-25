@@ -1,6 +1,6 @@
 <template>
     <div class="locker-home flex flex-col w-full h-[100dvh]">
-        <Nav flow="absolute" />
+        <Nav @tour="startTour" />
 
         <!-- 將面板滑出動畫限制在地圖內，避免撐開 Safari 的頁面捲動範圍。 -->
         <div class="flex-1 relative min-h-0 isolate overflow-hidden" ref="mapArea">
@@ -8,7 +8,7 @@
             <SearchBar ref="search" v-model="availableOnly" :visible="visibleStations"
                        :position="position" @select="handleStationSelect" @interact="detailPanel?.close()" />
 
-            <div class="refresh-pill absolute right-3 z-10 flex items-center rounded-full text-xs font-medium"
+            <div data-tour="update" class="refresh-pill absolute right-3 z-10 flex items-center rounded-full text-xs font-medium"
                  :class="{ updating: isReloading }">
                 <button v-if="isReloading || lastUpdateTime" class="pl-3 pr-1 h-8 flex items-center gap-2"
                         :aria-expanded="showTooltip" @click="showTooltip = !showTooltip">
@@ -27,7 +27,8 @@
         </div>
 
         <!-- 載入畫面 -->
-        <Loading ref="loadingRef" />
+        <Loading ref="loadingRef" @ready="tour?.firstVisit()" />
+        <MapTour ref="tour" />
     </div>
 </template>
 
@@ -41,6 +42,7 @@ import { getMarkerColor } from '../utilities/colorUtils';
 import { useBreakpoints, breakpointsTailwind, useResizeObserver } from '@vueuse/core';
 
 import DetailPanel from './components/DetailPanel.vue';
+import MapTour from './components/MapTour.vue';
 import Loading from './components/Loading.vue';
 import SearchBar from './components/SearchBar.vue';
 import Nav from './components/Nav.vue';
@@ -61,6 +63,14 @@ const visibleStations = computed(() => {
 });
 const loadingRef = ref<InstanceType<typeof Loading> | null>(null);
 const toast = useToast();
+const tour = ref<InstanceType<typeof MapTour>>();
+
+function startTour() {
+    search.value?.dismiss();
+    detailPanel.value?.close();
+    showTooltip.value = false;
+    tour.value?.start();
+}
 let map: mapboxgl.Map | null = null;
 const markers: mapboxgl.Marker[] = [];
 const lockerStations = ref<StationData[]>([]);

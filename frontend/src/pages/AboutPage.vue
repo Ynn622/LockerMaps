@@ -1,6 +1,6 @@
 <template>
     <div class="min-h-screen bg-[#F4F8FC] text-[#172B46] dark:bg-gray-900 dark:text-gray-100">
-        <Nav flow="sticky" />
+        <Nav />
 
         <main ref="aboutPage" class="mx-auto max-w-3xl px-4 md:px-6">
             <header class="flex flex-wrap items-center justify-center gap-x-[clamp(1rem,5vw,1.75rem)] gap-y-5 py-8 sm:py-10">

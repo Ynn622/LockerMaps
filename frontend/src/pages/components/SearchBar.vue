@@ -1,7 +1,7 @@
 <template>
     <div ref="root" class="search absolute top-3 left-3 right-3 md:left-auto md:right-4 md:top-4 md:w-[360px] text-[#172B46] dark:text-slate-100"
          :class="expanded ? 'z-40' : 'z-30'" @keydown.esc="dismiss">
-        <div class="surface flex items-center gap-3 px-4 h-12 focus-within:ring-2 ring-[#1677D5]">
+        <div data-tour="search" class="surface flex items-center gap-3 px-4 h-12 focus-within:ring-2 ring-[#1677D5]">
             <i class="fa-solid fa-magnifying-glass text-[#1677D5] dark:text-blue-400"></i>
             <input v-model="query" type="text" aria-label="搜尋站點" autocomplete="off" enterkeyhint="search"
                    placeholder="搜尋車站、地點或櫃位" class="flex-1 min-w-0 text-base outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
@@ -12,12 +12,12 @@
             </button>
         </div>
         <div class="mt-1.5 flex items-center justify-between gap-2">
-            <button class="chip" :disabled="!position" :aria-expanded="showNearby" @click="nearby">
+            <button data-tour="nearby" class="chip" :disabled="!position" :aria-expanded="showNearby" @click="nearby">
                 <i class="fa-solid fa-location-arrow" aria-hidden="true"></i>附近站點
                 <i class="fa-solid fa-chevron-down text-[10px] transition-transform"
                    :class="{ 'rotate-180': showNearby }" aria-hidden="true"></i>
             </button>
-            <button class="chip" :aria-pressed="availableOnly" @click="toggleAvailable">
+            <button data-tour="available" class="chip" :aria-pressed="availableOnly" @click="toggleAvailable">
                 <i class="fa-solid" :class="availableOnly ? 'fa-check' : 'fa-box-open'" aria-hidden="true"></i>有空櫃
             </button>
         </div>
