@@ -2,7 +2,8 @@
     <div class="locker-home flex flex-col w-full h-[100dvh]">
         <Nav flow="absolute" />
 
-        <div class="flex-1 relative min-h-0" ref="mapArea">
+        <!-- 將面板滑出動畫限制在地圖內，避免撐開 Safari 的頁面捲動範圍。 -->
+        <div class="flex-1 relative min-h-0 isolate overflow-hidden" ref="mapArea">
             <div ref="mapContainer" class="h-full w-full"></div>
             <SearchBar ref="search" v-model="availableOnly" :visible="visibleStations"
                        :position="position" @select="handleStationSelect" @interact="detailPanel?.close()" />
