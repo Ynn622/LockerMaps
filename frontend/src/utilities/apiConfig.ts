@@ -38,6 +38,8 @@ export interface CallApiOptions<TBody = any, TParams = Record<string, any>> {
     /** HTTP Headers */
     headers?: HeadersInit;
 
+    onHeaders?: (headers: Headers) => void;
+
     /** Logger 使用的函數名稱 */
     funcName?: string | (() => string);
 }
@@ -54,6 +56,7 @@ export async function callAPI<TResponse = any>(
         params = null,
         body = null,
         headers = { 'Content-Type': 'application/json' },
+        onHeaders,
         funcName = 'callAPI'
     } = options;
 
@@ -108,6 +111,7 @@ export async function callAPI<TResponse = any>(
 
         // JSON 解析
         const data: TResponse = await response.json();
+        onHeaders?.(response.headers);
 
         // 成功記錄
         logger.func.success(resolvedFuncName, params ? [params] : []);

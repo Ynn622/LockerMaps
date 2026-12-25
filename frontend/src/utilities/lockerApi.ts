@@ -44,13 +44,15 @@ export interface StationData {
 
 /**
  * 取得置物櫃資料
- * @param type 類型篩選 (可選): MRT, TRA, OWL, KRTC
+ * @param type 類型篩選 (可選): MRT, TRA, OWL, KRTC, Storeasy
+ * @param onHeaders 讀取快取狀態與更新時間的回呼函式
  */
-export async function getLockerData(type?: string): Promise<StationData[]> {
+export async function getLockerData(type?: string, onHeaders?: (headers: Headers) => void): Promise<StationData[]> {
     return callAPI<StationData[]>({
         url: '/Locker',
         method: 'GET',
         params: type ? { type } : null,
+        onHeaders,
         funcName: 'getLockerData'
     });
 }

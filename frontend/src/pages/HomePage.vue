@@ -8,27 +8,34 @@
             <SearchBar :stations="lockerStations" @select="handleStationSelect" />
 
             <!-- 重新載入按鈕 -->
-            <button @click="reloadLockerData" :disabled="isReloading"
-                class="absolute md:bottom-[24px] bottom-[10px] right-[8px] z-10 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 p-1.5 rounded shadow-md transition duration-200 border-gray-300/90 dark:border-gray-600 border-2 rounded-sm disabled:opacity-10 disabled:cursor-not-allowed"
-                title="重新載入置物櫃資料中">
-                <i :class="['fa-solid fa-rotate-right text-sm', { 'animate-spin': isReloading }]"></i>
+            <button @click="loadLockerData()" :disabled="isReloading" :aria-busy="isReloading"
+                class="absolute md:bottom-[24px] bottom-[10px] right-[8px] z-10 bg-white dark:bg-gray-800 enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 text-gray-700 dark:text-gray-300 p-1.5 shadow-md transition duration-200 border-gray-300/90 dark:border-gray-600 border-2 rounded-sm disabled:cursor-not-allowed disabled:text-blue-600 dark:disabled:text-blue-300"
+                :title="isReloading ? '背景資料更新中' : '重新載入置物櫃資料'">
+                <i :class="['fa-solid fa-rotate-right text-sm', { 'motion-safe:animate-spin': isReloading }]"></i>
             </button>
 
-            <!-- 資料更新時間 -->
-            <div v-if="lastUpdateTime" 
+            <!-- 資料更新時間 顯示的時間以北捷、台鐵、OWL 和高捷為準。 -->
+            <div v-if="isReloading || lastUpdateTime"
                 @click="showTooltip = !showTooltip"
-                class="absolute md:bottom-[24px] bottom-[10px] right-[48px] z-10 bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-400 px-2 py-1 rounded shadow-sm text-xs backdrop-blur-sm cursor-pointer active:scale-95 transition-transform">
-                資料更新時間：{{ lastUpdateTime }}
+                class="absolute md:bottom-[24px] bottom-[10px] right-[48px] z-10 px-2 py-1 rounded shadow-sm text-xs backdrop-blur-sm cursor-pointer active:scale-95 transition"
+                :class="isReloading ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-400'">
+                <div role="status" class="flex items-center gap-1.5">
+                    <span v-if="isReloading" class="relative flex h-2 w-2" aria-hidden="true">
+                        <span class="absolute inset-0 rounded-full bg-white/70 motion-safe:animate-ping"></span>
+                        <span class="relative h-2 w-2 rounded-full bg-white"></span>
+                    </span>
+                    {{ isReloading ? '背景資料更新中' : `資料更新時間：${lastUpdateTime}` }}
+                </div>
                 <!-- Tooltip -->
                 <div v-show="showTooltip" class="absolute bottom-full right-0 mb-2 w-max max-w-[200px] bg-gray-800 dark:bg-gray-700 text-white text-xs px-3 py-2 rounded shadow-lg pointer-events-none">
-                    資料每30秒更新一次，請手動點擊右方 <i class="fa-solid fa-rotate-right"></i> 更新資料！
+                    資料每 60 秒更新一次
                     <div class="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-gray-800 dark:border-t-gray-700"></div>
                 </div>
             </div>
         </div>
 
         <!-- 詳細資訊面板 -->
-        <DetailPanel ref="detailPanel" />
+        <DetailPanel ref="detailPanel" :stations="lockerStations" :storeasy-updating="isStoreasyUpdating" />
 
         <!-- 載入畫面 -->
         <Loading ref="loadingRef" />
@@ -61,7 +68,8 @@ let map: mapboxgl.Map | null = null;
 const markers: any = ref([]);
 const lockerStations = ref<StationData[]>([]);
 const isReloading = ref(false);
-const lastUpdateTime = ref<string>('');
+const isStoreasyUpdating = ref(false);
+const lastUpdateTime = ref('');
 const showTooltip = ref(false);
 
 // 每個 marker 的尺寸更新函式集合
@@ -150,29 +158,57 @@ const isMobile = breakpoints.smaller('md'); // < md
 // Mapbox Access Token
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
 
-// 載入置物櫃資料
-const loadLockerData = async () => {
-    try {
-        loadingRef.value?.show('載入置物櫃資料中');
-        logger.func.start('loadLockerData', []);
-        const data = await getLockerData();
-        lockerStations.value = data;
-        
-        // 更新資料載入時間
-        const now = new Date();
-        lastUpdateTime.value = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        
-        logger.func.success('loadLockerData', []);
-        logger.info('載入置物櫃資料成功，共', data.length, '個站點');
+// 將後端回傳的 Unix 秒數轉成瀏覽器當地時間。舊版 API 缺少時間時使用載入時間。
+const formatUpdateTime = (timestamp: string | null) => {
+    const date = timestamp ? new Date(Number(timestamp) * 1000) : new Date();
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${date.getMonth() + 1}/${date.getDate()} ${hours}:${minutes}`;
+};
 
-        // 添加標記點到地圖
+// 首次進站先顯示地圖，手動更新時保留地圖操作。
+// Storeasy 正在更新時，補查會等候後端已啟動的更新，完成後才解鎖按鈕。
+const loadLockerData = async (initial = false) => {
+    if (isReloading.value) return;
+    isReloading.value = true;
+    showTooltip.value = false;
+    let mapReady = false;
+    let storeasyStatus = '';
+    try {
+        if (initial) loadingRef.value?.show('載入置物櫃資料中');
+        lockerStations.value = await getLockerData(undefined, headers => {
+            lastUpdateTime.value = formatUpdateTime(headers.get('X-Locker-Updated-At'));
+            storeasyStatus = headers.get('X-Storeasy-Status') ?? '';
+        });
         addMarkersToMap();
+        mapReady = true;
+        if (initial) loadingRef.value?.hide();
+
+        if (storeasyStatus === 'pending' || storeasyStatus === 'refreshing') {
+            isStoreasyUpdating.value = true;
+            const facilities = await getLockerData('Storeasy', headers => {
+                storeasyStatus = headers.get('X-Storeasy-Status') ?? '';
+            });
+            // 北捷備用頁面也可能包含相同場館。
+            const names = new Set(facilities.map(station => station.station));
+            const others = lockerStations.value.filter(station =>
+                station.type !== 'Storeasy' && (station.type !== 'MRT' || !names.has(station.station))
+            );
+            lockerStations.value = [...others, ...facilities];
+            addMarkersToMap();
+        }
+        if (storeasyStatus === 'error') {
+            toast?.show('Storeasy 更新失敗，請稍後再試', 'warning', 5000);
+        } else if (!initial) {
+            toast?.show('資料已更新！', 'success', 3000);
+        }
     } catch (error) {
-        logger.func.error('loadLockerData', []);
         logger.error('載入置物櫃資料失敗:', error);
+        toast?.show(mapReady ? 'Storeasy 更新失敗，請稍後再試' : '載入失敗，請稍後再試', 'error', 5000);
     } finally {
-        // 隱藏 loading
-        loadingRef.value?.hide();
+        if (initial && !mapReady) loadingRef.value?.hide();
+        isStoreasyUpdating.value = false;
+        isReloading.value = false;
     }
 };
 
@@ -317,43 +353,6 @@ const addMarkersToMap = () => {
     updateMarkerSizes();
 
     logger.info('已添加', markers.value.length, '個標記點');
-};
-
-// 重新載入置物櫃資料
-const reloadLockerData = async () => {
-    if (isReloading.value) return;
-
-    try {
-        isReloading.value = true;
-        logger.func.start('reloadLockerData', []);
-
-        // 顯示載入提示
-        loadingRef.value?.show('重新載入置物櫃資料中');
-
-        // 重新獲取資料
-        const data = await getLockerData();
-        lockerStations.value = data;
-        
-        // 更新資料載入時間
-        const now = new Date();
-        lastUpdateTime.value = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-        // 重新添加標記點
-        addMarkersToMap();
-
-        logger.func.success('reloadLockerData', []);
-        logger.info('重新載入完成，共', data.length, '個站點');
-
-        // 顯示成功提示
-        toast?.show('資料已更新！', 'success', 3000);
-    } catch (error) {
-        logger.func.error('reloadLockerData', []);
-        logger.error('重新載入失敗:', error);
-        toast?.show('重新載入失敗，請稍後再試', 'error', 5000);
-    } finally {
-        isReloading.value = false;
-        loadingRef.value?.hide();
-    }
 };
 
 // 處理站點選擇（從搜尋列）
@@ -518,7 +517,7 @@ const initMap = () => {
         addGeoJsonOverlays();
 
         // 載入置物櫃資料
-        loadLockerData();
+        loadLockerData(true);
 
         // 自動觸發定位（在地圖載入後）
         // 檢查是否支援地理定位

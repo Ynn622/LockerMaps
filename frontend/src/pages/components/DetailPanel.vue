@@ -68,7 +68,15 @@
                 <!-- 總覽資訊 -->
                 <div class="mb-2 px-3.5 py-2.5 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
                     <div class="flex justify-between items-center">
-                        <span class="text-sm md:text-base text-gray-600 dark:text-gray-400">空櫃 / 總櫃數</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm md:text-base text-gray-600 dark:text-gray-400">空櫃 / 總櫃數</span>
+                            <span v-if="stationData.type === 'Storeasy' && props.storeasyUpdating"
+                                  role="status"
+                                  class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                                <i class="fa-solid fa-rotate-right motion-safe:animate-spin" aria-hidden="true"></i>
+                                更新中
+                            </span>
+                        </div>
                         <div>
                             <span class="text-xl md:text-2xl font-bold text-blue-600 dark:text-blue-400">{{ totalEmpty }}</span> / 
                             <span class="text-base md:text-lg font-semibold text-gray-700 dark:text-gray-300">{{ totalCount }}</span>
@@ -124,11 +132,24 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
 import gsap from 'gsap';
 import { getTypeDisplayClass, getTypeDisplayName, getTagColorClass, STOREASY_BLUE, STOREASY_YELLOW } from '@/utilities/colorUtils';
 
+const props = defineProps<{
+    stations: StationData[];
+    storeasyUpdating: boolean;
+}>();
+
 const breakpoints = useBreakpoints(breakpointsTailwind);
 const isMobile = breakpoints.smaller('md'); // < md
 
 const isVisible = ref(false);
-const stationData = ref<StationData | null>(null);
+const selectedStation = ref<StationData | null>(null);
+// 更新站點清單時同步明細，保留使用者目前的排序與篩選。
+const stationData = computed(() => {
+    const selected = selectedStation.value;
+    if (!selected) return null;
+    return props.stations.find(station =>
+        station.type === selected.type && station.station === selected.station
+    ) ?? selected;
+});
 const panelRef = ref<HTMLElement | null>(null);
 
 // 排序與篩選狀態
@@ -216,7 +237,7 @@ const totalCount = computed(() => {
 
 // 顯示詳細資訊
 const show = async (data: StationData) => {
-    stationData.value = data;
+    selectedStation.value = data;
     isVisible.value = true;
     
     // 重置排序和篩選
@@ -254,7 +275,7 @@ const close = () => {
                 ease: 'power2.in',
                 onComplete: () => {
                     isVisible.value = false;
-                    stationData.value = null;
+                    selectedStation.value = null;
                 }
             });
         } else {
@@ -265,7 +286,7 @@ const close = () => {
                 ease: 'power2.in',
                 onComplete: () => {
                     isVisible.value = false;
-                    stationData.value = null;
+                    selectedStation.value = null;
                 }
             });
         }

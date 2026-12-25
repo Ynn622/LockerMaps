@@ -52,6 +52,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Locker-Updated-At", "X-Storeasy-Status", "X-Storeasy-Updated-At"],
 )
 
 # 引入路由
