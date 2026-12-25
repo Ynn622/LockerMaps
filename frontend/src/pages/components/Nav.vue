@@ -2,7 +2,7 @@
     <!-- 頂部標題列 Nav -->
     <div class="sticky top-0 z-1000 flex h-17 shrink-0 items-center justify-between px-4 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200 dark:border-gray-700">
         <a href="/" class="flex items-center gap-3">
-            <img src="../../assets/logo.png" class="size-10" alt="">
+            <img src="/app-icon.png" class="rounded-[22%] size-10" alt="">
             <span class="flex flex-col gap-0.5">
                 <span class="font-['DM_Sans',system-ui,sans-serif] text-[22px] leading-6 font-bold tracking-[-0.8px] text-[#172B46] dark:text-gray-100">Locker<span class="text-[#1677D5] dark:text-blue-400">Maps</span></span>
                 <span class="text-[11px] leading-[14px] font-medium tracking-[1.5px] text-[#637791] dark:text-slate-400">台灣置物櫃速查</span>

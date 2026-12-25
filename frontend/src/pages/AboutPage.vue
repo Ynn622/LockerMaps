@@ -4,7 +4,7 @@
 
         <main ref="aboutPage" class="mx-auto max-w-3xl px-4 md:px-6">
             <header class="flex flex-wrap items-center justify-center gap-x-[clamp(1rem,5vw,1.75rem)] gap-y-5 py-8 sm:py-10">
-                <img src="/logo.png" alt="" class="size-[clamp(5rem,27vw,9rem)] shrink-0">
+                <img src="/app-icon.png" alt="" class="rounded-[22%] size-[clamp(5rem,27vw,9rem)] shrink-0">
                 <div class="text-[#617693] dark:text-slate-300">
                     <h1 class="font-['DM_Sans',system-ui,sans-serif] text-[clamp(1.5rem,7vw,2.25rem)] leading-tight font-bold tracking-[-0.04em] text-[#172B46] dark:text-gray-100">
                         <span class="sr-only">關於 </span>Locker<span class="text-[#1677D5] dark:text-blue-400">Maps</span>
