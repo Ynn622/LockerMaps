@@ -47,13 +47,15 @@
         </h2>
         <ol class="my-5 list-decimal pl-5 space-y-2 text-sm leading-6">
             <template v-if="isAppleMobile">
-                <li>用 Safari 開啟 LockerMaps，點選「分享」。</li>
-                <li>選擇「加入主畫面」。</li>
+                <li>用 Safari 開啟 LockerMaps。</li>
+                <li>點選「<InstallIcon name="share" />分享」。</li>
+                <li>點選「<InstallIcon name="down" />檢視更多」。</li>
+                <li>選擇「<InstallIcon name="add" />加入主畫面」。</li>
                 <li>若有「作為網頁 App 打開」，請開啟後點選「加入」。</li>
             </template>
             <template v-else>
-                <li>用 Chrome 開啟 LockerMaps，點選右上角的「⋮」。</li>
-                <li>選擇「加到主畫面」或「安裝應用程式」。</li>
+                <li>用 Chrome 開啟 LockerMaps，點選右上角的「<InstallIcon name="menu" />更多選項」。</li>
+                <li>選擇「<InstallIcon name="add" />加到主畫面」或「安裝應用程式」。</li>
                 <li>依畫面提示確認安裝或建立捷徑。</li>
             </template>
         </ol>
@@ -64,6 +66,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { installed, standalone, isMobileDevice, isAppleMobile, requestInstall } from '@/utilities/install';
+import InstallIcon from './InstallIcon.vue';
 import gsap from 'gsap';
 import { useToast } from '@/composables/useToast';
 
