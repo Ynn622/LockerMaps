@@ -36,7 +36,7 @@ import { showInstall } from '@/utilities/install';
 const basicSteps = [
     { target: 'search', title: '想在哪裡寄放行李？', body: '輸入車站、地點或櫃位名稱，例如「北車」，再點選搜尋結果查看櫃位。' },
     { target: 'nearby', title: '從最近的站點找起', body: '允許定位後，點「附近站點」就能按距離查看空櫃。沒有開啟定位也能直接搜尋。' },
-    { target: 'available', title: '只看還有空櫃的站點', body: '開啟「有空櫃」篩選，再點地圖上的站點，就能查看空櫃數、尺寸和費用。' },
+    { target: 'available', title: '只看還有空櫃的站點', body: '開啟「只看有空櫃」篩選，再點地圖上的站點，就能查看空櫃數、尺寸和費用。' },
     { target: 'update', title: '出發前再確認一次', body: '這裡會顯示資料更新時間。點右側的更新按鈕，就能重新查詢櫃況。' }
 ];
 const installStep = {

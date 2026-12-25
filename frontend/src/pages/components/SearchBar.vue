@@ -18,7 +18,7 @@
                    :class="{ 'rotate-180': showNearby }" aria-hidden="true"></i>
             </button>
             <button data-tour="available" class="chip" :aria-pressed="availableOnly" @click="toggleAvailable">
-                <i class="fa-solid" :class="availableOnly ? 'fa-check' : 'fa-box-open'" aria-hidden="true"></i>有空櫃
+                <i class="fa-solid" :class="availableOnly ? 'fa-check' : 'fa-box-open'" aria-hidden="true"></i>只看有空櫃
             </button>
         </div>
 
