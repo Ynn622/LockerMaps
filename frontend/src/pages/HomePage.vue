@@ -37,7 +37,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { getLockerData, type StationData } from '../utilities/lockerApi';
 import { logger } from '../utilities/logger';
 import { getMarkerColor } from '../utilities/colorUtils';
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
+import { useBreakpoints, breakpointsTailwind, useResizeObserver } from '@vueuse/core';
 
 import DetailPanel from './components/DetailPanel.vue';
 import Loading from './components/Loading.vue';
@@ -531,6 +531,11 @@ const initMap = () => {
         autoLocateTimer = window.setTimeout(locate, 1000);
     });
 };
+
+// Safari 初次排版或網址列收合時，容器尺寸可能改變但沒有觸發 window.resize。
+useResizeObserver(mapContainer, () => {
+    map?.resize();
+});
 
 onMounted(() => {
     initMap();
