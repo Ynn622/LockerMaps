@@ -52,6 +52,7 @@
 
 | 檔案 | 變數 | 用途 |
 | --- | --- | --- |
+| `frontend/.env` | `VITE_API_PROD`（選填） | `true` 使用正式 API，`false` 透過 Vite 代理使用本機 API。修改後重啟前端。未設定時開發用本機、正式建置用正式 API。 |
 | `frontend/.env` | `VITE_MAPBOX_TOKEN` | 載入 Mapbox 地圖 |
 | `backend/.env` | `FIREBASE_SECRET` | Firebase 服務帳戶憑證的 JSON 字串 |
 | `backend/.env` | `DOCS_USERNAME`、`DOCS_PASSWORD` | API 文件帳號與密碼 |

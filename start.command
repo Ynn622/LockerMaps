@@ -73,7 +73,7 @@ printf '按 Ctrl+C 可停止兩個服務。\n'
 backend_pid=$!
 (
     cd frontend
-    VITE_API_BASE_URL=/api exec npm run dev -- --host --port 5173 --strictPort
+    exec npm run dev -- --host --port 5173 --strictPort
 ) &
 frontend_pid=$!
 

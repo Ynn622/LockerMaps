@@ -1,23 +1,15 @@
 // API 配置文件
 
-import { logger } from './logger'; // 路徑改成你實際位置
+import { logger } from './logger';
 
-// 切換 API 環境   [ true 為正式環境，false 為地端測試環境 ]
-const PROD = true;
+// 由 .env 設定 VITE_API_PROD 來決定是否使用正式 API。
+// 未設定時依 Vite 建置模式決定，讓 CI 預設使用正式 API。
+const useProdApi = (import.meta.env.VITE_API_PROD ?? String(import.meta.env.PROD)) === 'true';
 
-// 獲取 API 基礎 URL
-export const getApiBaseUrl = () => {
-    const configuredUrl = import.meta.env.VITE_API_BASE_URL;
-    if (configuredUrl) {
-        return configuredUrl;
-    }
-    if (PROD) {
-        return `https://lockermaps.onrender.com`;
-    }
-    return `http://localhost:7860`;
-};
-
-export const API_BASE_URL = getApiBaseUrl();
+// VITE_API_PROD=true 時直連正式 API，false 時由 Vite 開發伺服器代理。
+// 例如 /api/Locker 會轉送到 http://127.0.0.1:7860/Locker。
+// 若要更改本機後端連接埠，請修改 frontend/vite.config.ts 的 server.proxy['/api/'].target。
+export const API_BASE_URL = useProdApi ? 'https://lockermaps.onrender.com' : '/api';
 
 /**
  * API 呼叫參數介面
