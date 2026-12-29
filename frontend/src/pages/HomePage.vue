@@ -35,6 +35,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue';
 import mapboxgl from 'mapbox-gl';
+import { addRailLayers } from '@/utilities/railLayers';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getLockerData, type StationData } from '../utilities/lockerApi';
 import { logger } from '../utilities/logger';
@@ -83,64 +84,13 @@ const showTooltip = ref(false);
 type MarkerUpdateFn = (size: number) => void;
 const markerUpdateFns: MarkerUpdateFn[] = [];
 
-const GEOJSON_OVERLAYS = [
-    {
-        key: 'bl',
-        url: '/mapData/metro_bl_line_car_route.geojson',
-        lineColor: '#0070bd',
-        lineWidth: 3,
-    },
-    {
-        key: 'br',
-        url: '/mapData/metro_br_line_car_route.geojson',
-        lineColor: '#c48c31',
-        lineWidth: 3,
-    },
-    {
-        key: 'g',
-        url: '/mapData/metro_g_line_car_route.geojson',
-        lineColor: '#008659',
-        lineWidth: 3,
-    },
-    {
-        key: 'g2',
-        url: '/mapData/metro_g_line_car_route_2.geojson',
-        lineColor: '#33a97a',
-        lineWidth: 2,
-    },
-    {
-        key: 'o',
-        url: '/mapData/metro_o_line_car_route.geojson',
-        lineColor: '#f8b61c',
-        lineWidth: 3,
-    },
-    {
-        key: 'o2',
-        url: '/mapData/metro_o_line_car_route_2.geojson',
-        lineColor: '#f8b61c',
-        lineWidth: 3,
-    },
-    {
-        key: 'r',
-        url: '/mapData/metro_r_line_car_route.geojson',
-        lineColor: '#cb2c30',
-        lineWidth: 3,
-    },
-    {
-        key: 'r2',
-        url: '/mapData/metro_r_line_car_route_2.geojson',
-        lineColor: '#dc6e71',
-        lineWidth: 2,
-    }
-] as const;
-
 /**
  * 根據 zoom level 線性插值出 marker 大小（px）
- * zoom 5 以下 → 12px，zoom 16 以上 → 30px
+ * zoom 5 以下 → 10px，zoom 16 以上 → 30px
  */
 const getMarkerSize = (zoom: number): number => {
     const minZoom = 5, maxZoom = 16;
-    const minSize = 12, maxSize = 30;
+    const minSize = 10, maxSize = 30;
     const t = Math.min(1, Math.max(0, (zoom - minZoom) / (maxZoom - minZoom)));
     return Math.round(minSize + t * (maxSize - minSize));
 };
@@ -409,49 +359,6 @@ function locate() {
     toast?.show('請開啟定位權限以查詢附近站點', 'warning', 4000);
 }
 
-const addGeoJsonOverlays = async () => {
-    if (!map) return;
-
-    for (const overlay of GEOJSON_OVERLAYS) {
-        const sourceId = `geojson-source-${overlay.key}`;
-        const lineLayerId = `geojson-line-${overlay.key}`;
-
-        try {
-            const response = await fetch(overlay.url);
-            if (!response.ok) {
-                logger.warn(`GeoJSON 載入失敗 (${overlay.url}):`, response.status);
-                continue;
-            }
-
-            const data = await response.json();
-
-            if (!map.getSource(sourceId)) {
-                map.addSource(sourceId, {
-                    type: 'geojson',
-                    data,
-                });
-            }
-
-            if (!map.getLayer(lineLayerId)) {
-                map.addLayer({
-                    id: lineLayerId,
-                    type: 'line',
-                    source: sourceId,
-                    paint: {
-                        'line-color': overlay.lineColor,
-                        'line-width': overlay.lineWidth,
-                        'line-opacity': 0.9,
-                    },
-                });
-            }
-
-            logger.info(`GeoJSON 疊圖完成: ${overlay.url}`);
-        } catch (error) {
-            logger.error(`GeoJSON 疊圖失敗 (${overlay.url}):`, error);
-        }
-    }
-};
-
 // 初始化地圖
 const initMap = () => {
     if (!mapContainer.value) return;
@@ -539,6 +446,19 @@ const initMap = () => {
         const layers = map?.getStyle().layers ?? []
 
         for (const layer of layers) {
+            // Streets v12 將國道、快速道路與匝道分散在地面、橋梁、隧道及標示圖層。
+            if ('source-layer' in layer && layer['source-layer'] === 'motorway_junction') {
+                map?.setLayoutProperty(layer.id, 'visibility', 'none');
+                continue;
+            }
+            if ('source-layer' in layer && layer['source-layer'] === 'road') {
+                const original = map?.getFilter(layer.id);
+                const localRoad: mapboxgl.FilterSpecification = [
+                    'match', ['get', 'class'], ['motorway', 'motorway_link', 'trunk', 'trunk_link'], false, true,
+                ];
+                map?.setFilter(layer.id, original ? ['all', original, localRoad] : localRoad);
+            }
+
             if (layer.type !== 'symbol') continue
             if (!layer.id.includes('label')) continue  // ✅ 只改 label 類
 
@@ -553,7 +473,7 @@ const initMap = () => {
         }
 
         // 載入 public/mapData 下的 GeoJSON 疊圖
-        addGeoJsonOverlays();
+        if (map) addRailLayers(map);
 
         // 載入置物櫃資料
         loadLockerData(true);

@@ -87,3 +87,9 @@
 <p align="center">
   <sub>© 2026 LockerMaps. All rights reserved.</sub>
 </p>
+
+## 軌道地圖
+
+地圖使用 [本機軌道與站點圖資](frontend/public/mapData/rail-credits.txt)，不會在瀏覽時連到 GitHub。縮放層級 9 顯示路線、11 顯示站點、12 顯示中文站名。轉乘站按路線分別記錄，站點圓點僅供辨識位置，置物櫃以獨立圖示標示。
+
+前端直接讀取 `rail-tracks.geojson` 和 `rail-stations.geojson`。北捷沿用原有線形，台鐵採用精修軌道與原始站點。
