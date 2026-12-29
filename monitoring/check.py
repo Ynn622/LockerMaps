@@ -124,7 +124,11 @@ def run(folder):
     summary.append("")
     started = perf_counter()
     try:
-        response = requests.get(base.rstrip("/") + "/Locker", timeout=90)
+        response = requests.get(
+            base.rstrip("/") + "/Locker",
+            headers={"X-Locker-Monitor": "daily-check"},
+            timeout=90,
+        )
         summary.append(f"Render `GET /Locker` 回應時間 **{perf_counter() - started:.3f} 秒**（HTTP {response.status_code}）")
         check_render(response, current, error, warn)
     except (requests.Timeout, requests.ConnectionError) as exc:

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Query, HTTPException, Response
+from fastapi import APIRouter, Query, Request, HTTPException, Response
 from pydantic import BaseModel
 
 from services.api_usage import api_usage_counter
@@ -12,16 +12,16 @@ router = APIRouter(tags=["LockerMaps Data"])
 
 @router.get("/Locker")
 @log_print
-def get_LockerData(response: Response, type: str = Query(None, description="Locker type: MRT, TRA, OWL, KRTC, Storeasy")):
+def get_LockerData(request: Request, response: Response, type: str = Query(None, description="Locker type: MRT, TRA, OWL, KRTC, Storeasy")):
     """
     取得置物櫃站點資料。
 
     若 X-Storeasy-Status 為 pending，前端會補查 /Locker?type=Storeasy。
     指定 Storeasy 或個別場館時，會等待該批更新完成。
 
-    Note: 只有未帶 type 的請求會計入 API 使用量。
+    Note: 只有未帶 type 的非監控請求會計入 API 使用量。
     """
-    if type is None:
+    if type is None and request.headers.get("X-Locker-Monitor") != "daily-check":
         api_usage_counter.increment()
 
     try:
