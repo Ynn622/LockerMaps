@@ -147,6 +147,7 @@ const getMarkerSize = (zoom: number): number => {
 
 // 更新所有 marker 尺寸（用 rAF 節流，避免 zoom 事件打太頻繁）
 let rafPending = false;
+let lastMarkerSize: number | undefined;
 const updateMarkerSizes = () => {
     if (!map || rafPending) return;
     rafPending = true;
@@ -154,6 +155,8 @@ const updateMarkerSizes = () => {
         rafPending = false;
         if (!map) return;
         const size = getMarkerSize(map.getZoom());
+        if (size === lastMarkerSize) return;
+        lastMarkerSize = size;
         markerUpdateFns.forEach(fn => fn(size));
     });
 };
@@ -351,6 +354,7 @@ const addMarkersToMap = () => {
     });
 
     // 套用目前 zoom 的初始大小
+    lastMarkerSize = undefined;
     updateMarkerSizes();
 
     logger.info('已添加', markers.length, '個標記點');
