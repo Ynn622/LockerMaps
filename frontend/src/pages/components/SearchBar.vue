@@ -22,7 +22,7 @@
             </button>
         </div>
 
-        <div v-if="showNearby || (expanded && term)" :key="term" class="surface mt-1.5 max-h-[min(45dvh,420px,calc(100dvh-196px))] overflow-y-auto">
+        <div v-if="showNearby || (expanded && term)" :key="term" class="surface mt-1.5 max-h-[min(45dvh,420px,calc(100dvh-196px))] overflow-y-auto overscroll-contain">
             <p v-if="!results.length" class="p-4 text-sm">找不到符合的站點，請調整搜尋或篩選條件</p>
             <button v-for="item in results" :key="stationKey(item.station)" @click="select(item.station)"
                     class="flex w-full gap-3 items-center text-left py-3 px-4 border-b last:border-0 border-slate-100 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700">

@@ -590,7 +590,14 @@ defineExpose({
 </script>
 
 <style>
+html:has(.locker-home), body:has(.locker-home) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
 .locker-home {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
     /* 允許列表滑動，雙指縮放由 Mapbox 處理。 */
     touch-action: pan-x pan-y;
     --surface: #fff;
